@@ -260,6 +260,30 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:po
 .corner-logo .logo-box{height:54px;box-shadow:var(--shadow-lg)}
 @keyframes cornerIn{from{opacity:0;transform:translate3d(0,30px,0) scale(.8)}to{opacity:.92;transform:none}}
 
+/* ---------- water drops on the glass (Rainpane style) ---------- */
+#rain{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.drop{position:absolute;transform:translate(-50%,-50%);border-radius:50% 50% 48% 52% / 56% 56% 44% 44%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,0) 22%),
+             radial-gradient(circle at 62% 74%,rgba(255,255,255,.5) 0 9%,rgba(255,255,255,0) 32%),
+             radial-gradient(circle at 50% 50%,rgba(210,230,248,.08) 0 52%,rgba(47,111,176,.18) 100%);
+  box-shadow:0 2px 4px rgba(27,34,48,.18),0 0 0 .5px rgba(27,34,48,.12),inset 0 -2px 3px rgba(255,255,255,.55),inset 0 2px 4px rgba(27,34,48,.16);
+  -webkit-backdrop-filter:blur(.6px) saturate(1.6) brightness(1.07) contrast(1.05);backdrop-filter:blur(.6px) saturate(1.6) brightness(1.07) contrast(1.05)}
+.drop.rest{opacity:.85;animation:restIn 1.6s var(--ease) both;animation-delay:var(--d,0s)}
+.drop.land{animation:dropLand .6s cubic-bezier(.3,1.6,.5,1) both}
+.drop.dry{animation:dropDry 1.3s ease-in forwards}
+@keyframes restIn{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:.85;transform:translate(-50%,-50%) scale(1)}}
+@keyframes dropLand{0%{transform:translate(-50%,-110%) scale(.15);opacity:0}55%{transform:translate(-50%,-50%) scale(1.2,.8);opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}
+@keyframes dropDry{to{transform:translate(-50%,-50%) scale(.25);opacity:0}}
+.ripple{position:absolute;border-radius:50%;border:1.5px solid rgba(47,111,176,.32);box-shadow:inset 0 0 6px rgba(255,255,255,.6);transform:translate(-50%,-50%) scale(.15);animation:ripple .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes ripple{60%{opacity:.8}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.splash{position:absolute;width:3.5px;height:3.5px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 0 0 .5px rgba(47,111,176,.35);transform:translate(-50%,-50%);animation:splash .55s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes splash{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.4);opacity:0}}
+
+/* ---------- swarm sky on the login screen ---------- */
+#login{background:#b9bdd6;padding-top:14vh}
+#swarm{position:absolute;inset:0;width:100%;height:100%;display:block}
+.login-stack{z-index:1}
+
 /* ---------- daily review ---------- */
 .rv-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
 .rv-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -284,6 +308,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:po
 .delta.up{background:var(--pos-soft);color:var(--pos)}
 .delta.down{background:var(--neg-soft);color:var(--neg)}
 .rv-note{font-size:11.5px;color:var(--ink-3);margin-top:10px}
+.rv-text{white-space:pre-wrap;font-size:14px;line-height:1.65;margin-top:10px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 
 footer{padding:10px 0 34px;font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 
@@ -326,6 +351,7 @@ footer{padding:10px 0 34px;font-size:12px;color:var(--ink-3);display:flex;justif
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login">
+  <canvas id="swarm" aria-hidden="true"></canvas>
   <div class="login-stack">
     <div class="layer l2"></div>
     <div class="layer l1"></div>
@@ -346,6 +372,9 @@ footer{padding:10px 0 34px;font-size:12px;color:var(--ink-3);display:flex;justif
     </div>
   </div>
 </div>
+
+<!-- a few water drops on the glass + drops on click -->
+<div id="rain" aria-hidden="true"></div>
 
 <!-- Nagarmal logo in the corner -->
 <a class="corner-logo" href="https://nagarmal.com" target="_blank" rel="noopener" title="nagarmal.com">
@@ -413,7 +442,7 @@ footer{padding:10px 0 34px;font-size:12px;color:var(--ink-3);display:flex;justif
       <div>
         <div class="kicker">Daily review</div>
         <h2 id="rvTitle">Instagram update</h2>
-        <div class="rv-status" id="rvStatus">loading…</div>
+        <div class="rv-status" id="rvStatus">loading…</div> <span class="chip" id="rvSource" style="margin-top:10px"></span>
       </div>
       <div class="rv-ctrl">
         <label class="lbl-sm" for="rvDate">Review date</label>
@@ -744,12 +773,139 @@ function drawTopo() {
   });
   svg.innerHTML = out;
 }
+
+/* ---------- water: a few resting drops + a light drop on every click ---------- */
+function initWater() {
+  if (RM) return;
+  var layer = document.getElementById('rain'); if (!layer) return;
+  var W = innerWidth, H = innerHeight, n = W < 620 ? 4 : 7, tries = 0;
+  while (layer.children.length < n && tries++ < 200) {
+    var x = 3 + Math.random() * 94, y = 6 + Math.random() * 90;
+    if (Math.abs(x - 50) < 30 && Math.abs(y - 50) < 32) continue;      // keep the middle of the screen dry
+    var s = 6 + Math.random() * 10, d = document.createElement('span');
+    d.className = 'drop rest'; d.style.left = x + '%'; d.style.top = y + '%';
+    d.style.width = s + 'px'; d.style.height = (s * 1.06) + 'px'; d.style.setProperty('--d', (0.8 + layer.children.length * 0.25) + 's');
+    layer.appendChild(d);
+  }
+  // now and then one resting drop slides a little down the glass
+  setInterval(function () {
+    if (document.hidden) return;
+    var ds = layer.querySelectorAll('.drop.rest'), d = ds[Math.floor(Math.random() * ds.length)]; if (!d) return;
+    var t = parseFloat(d.style.top); if (t > 92) return;
+    d.style.transition = 'top 7s cubic-bezier(.45,0,.75,.5)'; d.style.top = (t + 3 + Math.random() * 5) + '%';
+  }, 9000);
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    var x = e.clientX, y = e.clientY, s = 9 + Math.random() * 6;
+    var r = document.createElement('span'); r.className = 'ripple';
+    r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.width = r.style.height = (s * 4.2) + 'px';
+    layer.appendChild(r); setTimeout(function () { r.remove(); }, 950);
+    for (var k = 0; k < 4; k++) {
+      var a = Math.random() * Math.PI * 2, dist = 10 + Math.random() * 12, p = document.createElement('span');
+      p.className = 'splash'; p.style.left = x + 'px'; p.style.top = y + 'px';
+      p.style.setProperty('--dx', (Math.cos(a) * dist).toFixed(1) + 'px'); p.style.setProperty('--dy', (Math.sin(a) * dist).toFixed(1) + 'px');
+      layer.appendChild(p); (function (q) { setTimeout(function () { q.remove(); }, 600); })(p);
+    }
+    var d = document.createElement('span'); d.className = 'drop land';
+    d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.width = s + 'px'; d.style.height = (s * 1.06) + 'px';
+    layer.appendChild(d);
+    var landed = layer.querySelectorAll('.drop.land'); if (landed.length > 10) landed[0].remove();
+    setTimeout(function () { d.classList.remove('land'); d.classList.add('dry'); setTimeout(function () { d.remove(); }, 1350); }, 2200);
+  }, {passive: true});
+}
+
+/* ---------- swarm: starlings over a lake at dusk, forming NAGARMAL (login screen) ---------- */
+var SW = {on: false, ready: false};
+function initSwarm() {
+  var cv = document.getElementById('swarm'); if (!cv) return;
+  var ctx = cv.getContext('2d'), bg = document.createElement('canvas'), bctx = bg.getContext('2d');
+  var W = 0, H = 0, DPR = 1, birds = [], targets = [], T0 = performance.now();
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
+  function drawBg() {
+    var c = bctx, hz = H * 0.8; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var g = c.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, '#8fa5c9'); g.addColorStop(.45, '#b8bcd6'); g.addColorStop(.8, '#e5c4b5'); g.addColorStop(1, '#f5d0b2');
+    c.fillStyle = g; c.fillRect(0, 0, W, hz);
+    var sun = c.createRadialGradient(W * .64, hz, 0, W * .64, hz, H * .55);
+    sun.addColorStop(0, 'rgba(255,220,180,.65)'); sun.addColorStop(1, 'rgba(255,220,180,0)');
+    c.fillStyle = sun; c.fillRect(0, 0, W, hz);
+    c.fillStyle = 'rgba(105,105,135,.35)'; c.beginPath(); c.moveTo(0, hz);
+    for (var x = 0; x <= W; x += 20) c.lineTo(x, hz - 6 - 7 * Math.sin(x / 140) - 4 * Math.sin(x / 47 + 1));
+    c.lineTo(W, hz); c.fill();
+    var wg = c.createLinearGradient(0, hz, 0, H);
+    wg.addColorStop(0, '#ecd0bd'); wg.addColorStop(.5, '#c3c3d3'); wg.addColorStop(1, '#929fb8');
+    c.fillStyle = wg; c.fillRect(0, hz, W, H - hz);
+    c.strokeStyle = 'rgba(255,240,225,.35)'; c.lineWidth = 1;
+    for (var i = 0; i < 14; i++) { var yy = hz + 4 + Math.pow(Math.random(), 1.6) * (H - hz - 8), xx = rnd(0, W); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + rnd(30, 140), yy); c.stroke(); }
+    // reed clusters along the bottom
+    c.strokeStyle = 'rgba(26,28,32,.9)'; c.fillStyle = 'rgba(26,28,32,.9)';
+    for (var cx = rnd(0, 60); cx < W; cx += rnd(70, 190)) {
+      var m = Math.round(rnd(6, 16));
+      for (var k = 0; k < m; k++) {
+        var bx = cx + rnd(-26, 26), h = rnd(26, Math.min(120, H * .16)), lean = rnd(-14, 14), top = H - h;
+        c.lineWidth = rnd(.8, 1.6); c.beginPath(); c.moveTo(bx, H); c.quadraticCurveTo(bx + lean * .3, H - h * .55, bx + lean, top); c.stroke();
+        if (Math.random() < .35) { c.beginPath(); c.ellipse(bx + lean, top + 5, 1.7, 5.5, lean / 90, 0, Math.PI * 2); c.fill(); }
+      }
+    }
+  }
+  function makeTargets() {
+    var o = document.createElement('canvas'), oc = o.getContext('2d'), fs = Math.round(Math.min(W * .15, H * .15, 150));
+    o.width = W; o.height = H; oc.fillStyle = '#000'; oc.textAlign = 'center'; oc.textBaseline = 'middle';
+    oc.font = '800 ' + fs + "px 'Barlow Condensed','Arial Narrow',sans-serif";
+    oc.fillText('NAGARMAL', W / 2, Math.max(fs * .7, H * .12));
+    var data = oc.getImageData(0, 0, W, H).data, step = Math.max(3, Math.round(fs / 36)), pts = [];
+    for (var y = 0; y < H; y += step) for (var x = 0; x < W; x += step) if (data[(y * W + x) * 4 + 3] > 128) pts.push([x, y]);
+    for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
+    targets = pts;
+  }
+  function spawn() {
+    var N = Math.round(Math.min(900, Math.max(320, W * H / 2000)));
+    birds = [];
+    for (var i = 0; i < N; i++) birds.push({x: rnd(0, W), y: rnd(0, H * .5), vx: 0, vy: 0, ox: gauss() * 1.3, oy: gauss() * .5, oz: gauss() * 1.3, ph: rnd(0, 6.28), k: rnd(.7, 1.3)});
+  }
+  function size() {
+    DPR = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
+    cv.width = W * DPR; cv.height = H * DPR; bg.width = cv.width; bg.height = cv.height;
+    drawBg(); makeTargets(); if (!birds.length) spawn();
+  }
+  function frame(now) {
+    var t = (now - T0) / 1000, cyc = t % 15, form = cyc > 7 && cyc < 11.5 && targets.length;
+    var ax = W * (.5 + .3 * Math.sin(t * .13)), ay = H * (.27 + .1 * Math.sin(t * .21 + 1));
+    var rot = t * .35, str = 1 + .55 * Math.sin(t * .4), R = Math.min(W, H) * .16;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bg, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.strokeStyle = 'rgba(24,24,34,.78)'; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (var i = 0; i < birds.length; i++) {
+      var b = birds[i], tx, ty, kk;
+      if (form) { var p = targets[i % targets.length]; tx = p[0] + (i >= targets.length ? gauss() * 6 : 0); ty = p[1]; kk = .02 * b.k; }
+      else {
+        var ox = b.ox * Math.cos(rot) - b.oz * Math.sin(rot);
+        tx = ax + ox * R * str + Math.sin(t * 1.3 + b.ph) * 6; ty = ay + b.oy * R / str + Math.cos(t * 1.1 + b.ph) * 5; kk = .0045 * b.k;
+      }
+      b.vx = (b.vx + (tx - b.x) * kk) * .93; b.vy = (b.vy + (ty - b.y) * kk) * .93;
+      var sp = Math.hypot(b.vx, b.vy); if (sp > 7) { b.vx *= 7 / sp; b.vy *= 7 / sp; sp = 7; }
+      b.x += b.vx; b.y += b.vy;
+      var ux = sp > .05 ? b.vx / sp : 1, uy = sp > .05 ? b.vy / sp : 0, f = .5 + .6 * Math.sin(t * 18 + b.ph), w = 2.1;
+      ctx.moveTo(b.x - ux * w - uy * w * f, b.y - uy * w + ux * w * f); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x - ux * w + uy * w * f, b.y - uy * w - ux * w * f);
+    }
+    ctx.stroke();
+  }
+  function loop(now) { if (!SW.on) return; frame(now); requestAnimationFrame(loop); }
+  SW.start = function () { size(); if (RM) { T0 = performance.now() - 9000; for (var i = 0; i < 400; i++) frame(T0 + 9000); return; } if (!SW.on) { SW.on = true; requestAnimationFrame(loop); } };
+  SW.stop = function () { SW.on = false; };
+  SW.resize = function () { if (SW.on || RM) size(); };
+  window.addEventListener('resize', function () { clearTimeout(SW._t); SW._t = setTimeout(SW.resize, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (W) makeTargets(); });
+  SW.ready = true;
+}
+function startSwarm() { if (!SW.ready) initSwarm(); if (SW.start) SW.start(); }
+function stopSwarm() { if (SW.stop) SW.stop(); }
 </script>
 <script>
 /* ============================================================
    DASHBOARD LOGIC
    ============================================================ */
-var D = {comments: [], posts: [], daily: [], snapshots: [], totals: []};
+var D = {comments: [], posts: [], daily: [], snapshots: [], totals: [], report: {}};
 var charts = {}, POST_SORT = {k: 'date', dir: -1}, POST_PAGE = 1, CMP = [], LOADING = false, TIMER = null, LAST_OK = 0;
 var $ = function (id) { return document.getElementById(id); };
 var fmt = function (n) { return (n === null || n === undefined || isNaN(n)) ? '–' : Math.round(n).toLocaleString('en-IN'); };
@@ -786,10 +942,10 @@ function todayIST(offsetDays) { return istDate(new Date(Date.now() + (offsetDays
 var PW = '';
 try { PW = sessionStorage.getItem('igdash_pw') || ''; } catch (e) {}
 function showLogin(msg) {
-  stopAuto(); $('login').style.display = 'flex'; $('app').style.display = 'none'; $('loginErr').textContent = msg || ''; $('pw').focus();
+  stopAuto(); $('login').style.display = 'flex'; $('app').style.display = 'none'; $('loginErr').textContent = msg || ''; $('pw').focus(); startSwarm();
   if (msg) { var c = $('loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
 }
-function showApp() { $('login').style.display = 'none'; $('app').style.display = 'block'; requestAnimationFrame(function () { syncSegs(); enterPage(document.querySelector('section.page.on')); }); }
+function showApp() { stopSwarm(); $('login').style.display = 'none'; $('app').style.display = 'block'; requestAnimationFrame(function () { syncSegs(); enterPage(document.querySelector('section.page.on')); }); }
 function doLogin() {
   var v = $('pw').value; if (!v) { showLogin('Please enter the password.'); return; }
   $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
@@ -851,6 +1007,7 @@ function apply(raw, fromCache) {
   D.snapshots = res.snapshots.map(function (r) { return {date: normDate(r['Collected On']), followers: num(r['Followers']), following: num(r['Following']), media: num(r['Total Posts'])}; })
     .filter(function (s) { return s.date; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   D.totals = res.totals.map(function (r) { return {c: normDate(r['Collected On']), start: normDate(r['Period Start']), end: normDate(r['Period End']), metric: String(r['Metric'] || '').trim(), value: num(r['Value'])}; });
+  D.report = {}; toObjs(raw.report).forEach(function (r) { var d = normDate(r['Report Date']); if (d) D.report[d] = r; });   // later rows win
   D.comments = res.comments.map(function (r) { return {id: String(r['Comment ID'] || '').replace(/^'/, ''), isReply: /^y/i.test(String(r['Is Reply'] || '')), date: normDate(r['Date (IST)']), time: normTime(r['Time (IST)']), reel: r['Reel'], link: r['Reel Link'], user: r['Username'], comment: r['Comment'], category: r['Category'], group: r['Group'] || 'Neutral', added: normDate(r['Added On'])}; })
     .filter(function (c) { return c.date; });
 
@@ -915,6 +1072,7 @@ function reviewDates() {
   D.totals.forEach(function (x) { if (x.c) s[x.c] = 1; });
   D.daily.forEach(function (x) { if (x.c) s[x.c] = 1; });
   D.posts.forEach(function (x) { if (x.collected) s[x.collected] = 1; });
+  Object.keys(D.report || {}).forEach(function (d) { s[d] = 1; });
   return Object.keys(s).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort().reverse();
 }
 function rvCard(kicker, title, icon, body, cls) {
@@ -925,20 +1083,35 @@ function renderReview() {
   var opts = dates.map(function (d) { return '<option value="' + d + '">' + longDate(d) + '</option>'; }).join('');
   if (sel._o !== opts) { sel.innerHTML = opts; sel._o = opts; sel.value = dates.indexOf(cur) >= 0 ? cur : (dates[0] || ''); }
   var R = sel.value, T = [];      // T = plain text copy of the review
-  if (!R) { $('rvTitle').textContent = 'Instagram update'; $('rvStatus').textContent = 'Sheet mein abhi koi daily data nahi hai.'; $('rvBody').innerHTML = ''; window._rvText = ''; return; }
+  if (!R) { $('rvTitle').textContent = 'Instagram update'; $('rvStatus').textContent = 'Sheet mein abhi koi daily data nahi hai.'; $('rvSource').textContent = ''; $('rvBody').innerHTML = ''; window._rvText = ''; return; }
   var today = todayIST(), title = (R === today ? 'Aaj ka Instagram update' : 'Instagram update') + ' (' + longDate(R) + ')';
+  var dayWord = R === today ? 'aaj' : 'is din', DayWord = R === today ? 'Aaj' : 'Is din';
   $('rvTitle').textContent = title; T.push(title, '');
 
-  // rows written that day, per tab
+  // the row the daily task wrote into the "Daily Report" tab (exact numbers) – if any
+  var rep = D.report[R] || null;
+  var rv = function (k) { return rep ? String(rep[k] == null ? '' : rep[k]).trim().replace(/^'/, '') : ''; };
+  var has = function (k) { return rv(k) !== ''; };
+  $('rvSource').textContent = rep ? 'Daily Report tab se' + (has('Written At') ? ' · ' + rv('Written At') : '') : 'Sheet ke data se hisaab';
+
+  /* ---- rows written that day, per tab ---- */
   var rows = [
     ['Account Snapshots', D.snapshots.filter(function (x) { return x.date === R; }).length],
     ['Posts', D.posts.filter(function (x) { return x.collected === R; }).length],
     ['Comments', D.comments.filter(function (x) { return x.added === R; }).length],
     ['Account Daily', D.daily.filter(function (x) { return x.c === R; }).length],
     ['Account Period Totals', D.totals.filter(function (x) { return x.c === R; }).length]];
+  var rowsExact = false;
+  if (has('Rows Added')) {
+    var pr = rv('Rows Added').split(/[,;\n]+/).map(function (s) { var m = s.trim().match(/^(.*?)[\s:=·-]+(\d[\d,]*)$/); return m ? [m[1].trim(), num(m[2])] : null; }).filter(Boolean);
+    if (pr.length) { rows = pr; rowsExact = true; }
+  }
   var totalRows = rows.reduce(function (s, r) { return s + r[1]; }, 0);
+
+  /* ---- status line ---- */
   var st = $('rvStatus');
-  if (R === dates[0] && R < today) { st.className = 'rv-status warn'; st.innerHTML = '⚠️ Aaj (' + esc(longDate(today)) + ') ka update abhi Sheet mein nahi aaya. Sabse naya data ' + esc(longDate(R)) + ' ka hai.'; }
+  if (has('Status') && /^fail/i.test(rv('Status'))) { st.className = 'rv-status warn'; st.innerHTML = '⚠️ ' + esc(rv('Status')); }
+  else if (R === dates[0] && R < today) { st.className = 'rv-status warn'; st.innerHTML = '⚠️ Aaj (' + esc(longDate(today)) + ') ka update abhi Sheet mein nahi aaya. Sabse naya data ' + esc(longDate(R)) + ' ka hai.'; }
   else { st.className = 'rv-status'; st.innerHTML = '✓ ' + esc(longDate(R)) + ' ka data Sheet mein jud gaya: ' + fmt(totalRows) + ' rows.'; }
   T.push(st.textContent, '');
 
@@ -952,66 +1125,108 @@ function renderReview() {
   var neg = newC.filter(function (c) { return c.group === 'Negative'; }), spam = newC.filter(function (c) { return c.group === 'Spam'; });
   var spamBy = {}; spam.forEach(function (c) { var u = c.user || '(no username)'; spamBy[u] = (spamBy[u] || 0) + 1; });
   var flood = Object.keys(spamBy).filter(function (u) { return spamBy[u] >= 3; }).sort(function (a, b) { return spamBy[b] - spamBy[a]; });
+  var nNew = has('New Comments') ? num(rv('New Comments')) : newC.length;
+  var nNeg = has('Negative') ? num(rv('Negative')) : neg.length;
+  var nSpam = has('Spam') ? num(rv('Spam')) : spam.length;
   var catText = catList.map(function (k) { return cats[k] + ' ' + k; }).join(', ');
-  var floodText = flood.length ? 'Spam flood: ' + flood.map(function (u) { return u + ' (' + spamBy[u] + ' comments)'; }).join(', ') + '.' : 'Kisi account se spam flood nahi aaya.';
+  var chips = catList.map(function (k) { return [k, cats[k], catGroup[k]]; });
+  if (has('Comment Breakdown')) {
+    catText = rv('Comment Breakdown');
+    var gOf = function (k) { k = k.toLowerCase(); return /posit/.test(k) ? 'Positive' : /spam/.test(k) ? 'Spam' : /negat|compl|abus|hate|troll/.test(k) ? 'Negative' : 'Neutral'; };
+    chips = catText.split(/[,;]+/).map(function (s) {
+      s = s.trim(); var m = s.match(/^(\d+)\s+(.+)$/) || s.match(/^(.+?)[\s:·-]+(\d+)$/);
+      if (!m) return null; var n = /^\d/.test(m[1]) ? m[1] : m[2], k = /^\d/.test(m[1]) ? m[2] : m[1];
+      return [k.trim(), num(n), gOf(k)];
+    }).filter(Boolean);
+  }
+  var floodBad = flood.length > 0;
+  var floodText = floodBad ? 'Spam flood: ' + flood.map(function (u) { return u + ' (' + spamBy[u] + ' comments)'; }).join(', ') + '.' : 'Kisi account se spam flood nahi aaya.';
+  if (has('Spam Flood')) {
+    var fv = rv('Spam Flood');
+    floodBad = !/^(no|nahi|none|na|-|0)$/i.test(fv) && !/nahi aaya|no flood/i.test(fv);
+    floodText = floodBad ? 'Spam flood: ' + fv : 'Kisi account se spam flood nahi aaya.';
+  }
   html += rvCard('Comments', 'Naye comments', 'i-chat',
-    '<div class="bigrow"><span class="big">' + fmt(newC.length) + '</span><span class="bigsub">naye comments jude</span></div>' +
-    (catList.length ? '<div class="rv-chips">' + catList.map(function (k) { return '<span class="pill ' + esc(catGroup[k]) + '">' + esc(k) + ' · ' + cats[k] + '</span>'; }).join('') + '</div>' : '') +
-    '<ul class="rv-lines"><li class="' + (neg.length ? 'bad' : 'ok') + '">Negative: <b>' + neg.length + '</b>, Spam: <b>' + spam.length + '</b></li>' +
-    '<li class="' + (flood.length ? 'bad' : 'ok') + '">' + esc(floodText) + '</li></ul>');
-  T.push('Comments', newC.length + ' naye comments jude' + (catText ? ': ' + catText : '') + '.', 'Negative: ' + neg.length + ', Spam: ' + spam.length + '. ' + floodText, '');
+    '<div class="bigrow"><span class="big">' + fmt(nNew) + '</span><span class="bigsub">naye comments jude</span></div>' +
+    (chips.length ? '<div class="rv-chips">' + chips.map(function (c) { return '<span class="pill ' + esc(c[2]) + '">' + esc(c[0]) + ' · ' + c[1] + '</span>'; }).join('') + '</div>' : '') +
+    '<ul class="rv-lines"><li class="' + (nNeg ? 'bad' : 'ok') + '">Negative: <b>' + nNeg + '</b>, Spam: <b>' + nSpam + '</b></li>' +
+    '<li class="' + (floodBad ? 'bad' : 'ok') + '">' + esc(floodText) + '</li></ul>');
+  T.push('Comments', nNew + ' naye comments jude' + (catText ? ': ' + catText : '') + '.', 'Negative: ' + nNeg + ', Spam: ' + nSpam + '. ' + floodText, '');
 
   /* ---- unanswered customer questions ---- */
-  var own = D.comments.filter(isOwn);
-  var answered = function (q) { var key = q.link || q.reel; return own.some(function (o) { return (o.link || o.reel) === key && stamp(o) >= stamp(q); }); };
-  var q30 = D.comments.filter(function (c) { return c.category === 'Question' && c.date >= addDays(R, -29) && c.date <= R; });
-  var un30 = q30.filter(function (q) { return !answered(q); });
-  var newQ = newC.filter(function (c) { return c.category === 'Question'; }), newUn = newQ.filter(function (q) { return !answered(q); });
-  var byReel = {}; newUn.forEach(function (q) { var k = q.reel || '(reel)'; (byReel[k] = byReel[k] || []).push(q); });
-  var qLines = [], qText = [], dayWord = R === today ? 'aaj' : 'is din', DayWord = R === today ? 'Aaj' : 'Is din';
-  qLines.push('<li class="' + (un30.length ? 'bad' : 'ok') + '">Pichhle 30 din mein <b>' + fmt(un30.length) + '</b> sawal (Pp / price) aise hain jinke baad us reel par nagarmal_com ka reply nahi hai.</li>');
-  qText.push('Pichhle 30 din mein ' + un30.length + ' sawal (Pp/price) aise hain jinke baad us reel par nagarmal_com ka reply nahi hai.');
-  if (newUn.length) {
-    qLines.push('<li>Inmein se <b>' + newUn.length + '</b> ' + dayWord + ' naye aaye: ' + newUn.map(function (q) { return '<span class="user">' + esc(q.user || '—') + '</span> (' + esc(short(q.comment, 24)) + ')'; }).join(', ') + '.</li>');
-    qText.push('Inmein se ' + newUn.length + ' ' + dayWord + ' naye aaye: ' + newUn.map(function (q) { return (q.user || '—') + ' (' + short(q.comment, 24) + ')'; }).join(', ') + '.');
-    Object.keys(byReel).forEach(function (k) {
-      var a = byReel[k].slice().sort(function (x, y) { return stamp(x) < stamp(y) ? -1 : 1; }), f = a[0], l = a[a.length - 1];
-      var when = f.date === l.date ? shortDate(f.date) + ' ko ' + f.time + (a.length > 1 ? ' se ' + l.time + ' ke beech' : '') : shortDate(f.date) + ' ' + f.time + ' se ' + shortDate(l.date) + ' ' + l.time + ' ke beech';
-      qLines.push('<li>' + a.length + ' sawal ' + link(k, f.link) + ' reel par hain, ' + esc(when) + '.</li>');
-      qText.push(a.length + ' sawal "' + k + '" reel par hain, ' + when + '.');
-    });
-  } else if (newQ.length) { qLines.push('<li class="ok">' + DayWord + ' ke ' + newQ.length + ' naye sawalon ka jawab reel par diya ja chuka hai.</li>'); qText.push(DayWord + ' ke ' + newQ.length + ' naye sawalon ka jawab diya ja chuka hai.'); }
-  else { qLines.push('<li class="ok">' + DayWord + ' koi naya customer sawal nahi aaya.</li>'); qText.push(DayWord + ' koi naya customer sawal nahi aaya.'); }
+  var qLines = [], qText = [], qBig, qNote = '';
+  if (has('Unanswered Questions (30 days)')) {
+    qBig = rv('Unanswered Questions (30 days)');
+    var l1 = 'Pichhle 30 din mein ' + qBig + ' sawal (Pp / price) aise hain jinke neeche nagarmal_com ka reply nahi hai.';
+    qLines.push('<li class="' + (num(qBig) ? 'bad' : 'ok') + '">' + esc(l1) + '</li>'); qText.push(l1);
+    if (has('New Unanswered Questions')) {
+      rv('New Unanswered Questions').split(/\n+/).forEach(function (s) { s = s.trim(); if (!s) return; qLines.push('<li>' + esc(s) + '</li>'); qText.push(s); });
+    } else { qLines.push('<li class="ok">' + DayWord + ' koi naya bina-jawab sawal nahi aaya.</li>'); qText.push(DayWord + ' koi naya bina-jawab sawal nahi aaya.'); }
+  } else {
+    var own = D.comments.filter(isOwn);
+    var answered = function (q) { var key = q.link || q.reel; return own.some(function (o) { return (o.link || o.reel) === key && stamp(o) >= stamp(q); }); };
+    var q30 = D.comments.filter(function (c) { return c.category === 'Question' && c.date >= addDays(R, -29) && c.date <= R; });
+    var un30 = q30.filter(function (q) { return !answered(q); });
+    var newQ = newC.filter(function (c) { return c.category === 'Question'; }), newUn = newQ.filter(function (q) { return !answered(q); });
+    var byReel = {}; newUn.forEach(function (q) { var k = q.reel || '(reel)'; (byReel[k] = byReel[k] || []).push(q); });
+    qBig = fmt(un30.length);
+    qLines.push('<li class="' + (un30.length ? 'bad' : 'ok') + '">Pichhle 30 din mein <b>' + fmt(un30.length) + '</b> sawal (Pp / price) aise hain jinke baad us reel par nagarmal_com ka reply nahi hai.</li>');
+    qText.push('Pichhle 30 din mein ' + un30.length + ' sawal (Pp/price) aise hain jinke baad us reel par nagarmal_com ka reply nahi hai.');
+    if (newUn.length) {
+      qLines.push('<li>Inmein se <b>' + newUn.length + '</b> ' + dayWord + ' naye aaye: ' + newUn.map(function (q) { return '<span class="user">' + esc(q.user || '—') + '</span> (' + esc(short(q.comment, 24)) + ')'; }).join(', ') + '.</li>');
+      qText.push('Inmein se ' + newUn.length + ' ' + dayWord + ' naye aaye: ' + newUn.map(function (q) { return (q.user || '—') + ' (' + short(q.comment, 24) + ')'; }).join(', ') + '.');
+      Object.keys(byReel).forEach(function (k) {
+        var a = byReel[k].slice().sort(function (x, y) { return stamp(x) < stamp(y) ? -1 : 1; }), f = a[0], l = a[a.length - 1];
+        var when = f.date === l.date ? shortDate(f.date) + ' ko ' + f.time + (a.length > 1 ? ' se ' + l.time + ' ke beech' : '') : shortDate(f.date) + ' ' + f.time + ' se ' + shortDate(l.date) + ' ' + l.time + ' ke beech';
+        qLines.push('<li>' + a.length + ' sawal ' + link(k, f.link) + ' reel par hain, ' + esc(when) + '.</li>');
+        qText.push(a.length + ' sawal "' + k + '" reel par hain, ' + when + '.');
+      });
+    } else if (newQ.length) { qLines.push('<li class="ok">' + DayWord + ' ke ' + newQ.length + ' naye sawalon ka jawab reel par diya ja chuka hai.</li>'); qText.push(DayWord + ' ke ' + newQ.length + ' naye sawalon ka jawab diya ja chuka hai.'); }
+    else { qLines.push('<li class="ok">' + DayWord + ' koi naya customer sawal nahi aaya.</li>'); qText.push(DayWord + ' koi naya customer sawal nahi aaya.'); }
+    qNote = '<div class="rv-note">Andaza: jawab tab maana gaya jab usi reel par sawal ke baad nagarmal_com ka koi reply ho. Daily Report row aane par exact ginti dikhegi.</div>';
+  }
   html += rvCard('Customers', 'Bina jawab wale sawal', 'i-alert',
-    '<div class="bigrow"><span class="big">' + fmt(un30.length) + '</span><span class="bigsub">jawab baaki · 30 din</span></div><ul class="rv-lines">' + qLines.join('') + '</ul>' +
-    '<div class="rv-note">Jawab tab maana gaya jab usi reel par sawal ke baad nagarmal_com ka koi reply ho.</div>');
+    '<div class="bigrow"><span class="big">' + esc(qBig) + '</span><span class="bigsub">jawab baaki · 30 din</span></div><ul class="rv-lines">' + qLines.join('') + '</ul>' + qNote);
   T.push('Customer ke bina jawab wale sawal'); T = T.concat(qText); T.push('');
 
   /* ---- followers ---- */
   var snaps = D.snapshots.filter(function (s) { return s.date <= R; }), sNow = snaps[snaps.length - 1], sPrev = snaps[snaps.length - 2];
   var tc = D.totals.filter(function (t) { return t.c <= R; }).reduce(function (m, t) { return t.c > m ? t.c : m; }, ''), TT = {};
-  D.totals.filter(function (t) { return t.c === tc; }).forEach(function (t) { TT[t.metric] = t; });
-  var fLines = [], fText = [], dlt = sNow && sPrev ? sNow.followers - sPrev.followers : null;
-  if (sNow) {
+  D.totals.filter(function (t) { return t.c === tc; }).forEach(function (t) { TT[t.metric] = t.value; });
+  if (has('Follows (30 days)')) TT['Follows'] = num(rv('Follows (30 days)'));
+  if (has('Unfollows (30 days)')) TT['Unfollows'] = num(rv('Unfollows (30 days)'));
+  var fLines = [], fText = [], fNow = null, dlt = null, s1;
+  if (has('Followers')) {
+    fNow = num(rv('Followers')); dlt = has('Followers Change') ? num(rv('Followers Change')) : null;
+    s1 = DayWord + ' ' + fmt(fNow) + ' followers hain' + (dlt !== null ? ', ' + (R === today ? 'kal' : 'pichhle din') + ' ' + fmt(fNow - dlt) + ' the. Yaani ' + sfmt(dlt) + '.' : '.');
+  } else if (sNow) {
+    fNow = sNow.followers; dlt = sPrev ? sNow.followers - sPrev.followers : null;
     var isYest = sPrev && sPrev.date === addDays(sNow.date, -1);
-    var s1 = (sNow.date === R ? 'Aaj' : longDate(sNow.date) + ' ko') + ' ' + fmt(sNow.followers) + ' hain' + (sPrev ? ', ' + (isYest ? 'kal' : longDate(sPrev.date) + ' ko') + ' ' + fmt(sPrev.followers) + ' the. Yaani ' + sfmt(dlt) + '.' : '.');
-    fLines.push('<li>' + esc(s1) + '</li>'); fText.push(s1);
-  } else { fLines.push('<li>Is din ka followers snapshot Sheet mein nahi hai.</li>'); fText.push('Is din ka followers snapshot Sheet mein nahi hai.'); }
-  if (TT['Follows'] || TT['Unfollows']) {
-    var s2 = 'Pichhle 30 din mein ' + (TT['Follows'] ? fmt(TT['Follows'].value) : '–') + ' Follows aur ' + (TT['Unfollows'] ? fmt(TT['Unfollows'].value) : '–') + ' Unfollows hue.';
+    s1 = (sNow.date === R ? DayWord : longDate(sNow.date) + ' ko') + ' ' + fmt(sNow.followers) + ' hain' + (sPrev ? ', ' + (isYest ? 'kal' : longDate(sPrev.date) + ' ko') + ' ' + fmt(sPrev.followers) + ' the. Yaani ' + sfmt(dlt) + '.' : '.');
+  } else s1 = 'Is din ka followers snapshot Sheet mein nahi hai.';
+  fLines.push('<li>' + esc(s1) + '</li>'); fText.push(s1);
+  if (TT['Follows'] !== undefined || TT['Unfollows'] !== undefined) {
+    var s2 = 'Pichhle 30 din mein ' + (TT['Follows'] !== undefined ? fmt(TT['Follows']) : '–') + ' Follows aur ' + (TT['Unfollows'] !== undefined ? fmt(TT['Unfollows']) : '–') + ' Unfollows hue.';
     fLines.push('<li>' + esc(s2) + '</li>'); fText.push(s2);
   }
   html += rvCard('Followers', 'Followers', 'i-users',
-    '<div class="bigrow"><span class="big">' + (sNow ? fmt(sNow.followers) : '–') + '</span>' + (dlt !== null ? '<span class="delta ' + (dlt >= 0 ? 'up' : 'down') + '">' + sfmt(dlt) + '</span>' : '') + '</div><ul class="rv-lines">' + fLines.join('') + '</ul>');
+    '<div class="bigrow"><span class="big">' + (fNow !== null ? fmt(fNow) : '–') + '</span>' + (dlt !== null ? '<span class="delta ' + (dlt >= 0 ? 'up' : 'down') + '">' + sfmt(dlt) + '</span>' : '') + '</div><ul class="rv-lines">' + fLines.join('') + '</ul>');
   T.push('Followers'); T = T.concat(fText); T.push('');
 
   /* ---- best reel of the last 7 days ---- */
-  var wk = D.posts.filter(function (p) { return p.type === 'REELS' && p.date >= addDays(R, -6) && p.date <= R; }).sort(function (a, b) { return b.views - a.views; }), best = wk[0];
   var bBody, bText;
-  if (best) {
-    bText = short(best.caption, 60) + ' (' + shortDate(best.date) + (best.time ? ', ' + best.time : '') + ') – ' + fmt(best.views) + ' views aur ' + fmt(best.reach) + ' reach.';
-    bBody = '<div class="bigrow"><span class="big">' + fmt(best.views) + '</span><span class="bigsub">views</span></div><ul class="rv-lines"><li>' + link(short(best.caption, 60), best.link) + ' (' + esc(shortDate(best.date)) + (best.time ? ', ' + esc(best.time) : '') + ')</li><li>' + fmt(best.reach) + ' reach, ' + fmt(best.likes) + ' likes, ' + fmt(best.shares) + ' shares</li>' + (wk.length > 1 ? '<li>Is hafte ki ' + wk.length + ' reels mein sabse aage.</li>' : '') + '</ul>';
-  } else { bText = 'Pichhle 7 din mein koi reel post nahi hui.'; bBody = '<ul class="rv-lines"><li>' + bText + '</li></ul>'; }
+  if (has('Best Reel')) {
+    var bv = has('Best Reel Views') ? num(rv('Best Reel Views')) : NaN, br = has('Best Reel Reach') ? num(rv('Best Reel Reach')) : NaN;
+    bText = rv('Best Reel') + (isNaN(bv) ? '' : ' – ' + fmt(bv) + ' views') + (isNaN(br) ? '' : ' aur ' + fmt(br) + ' reach') + '.';
+    bBody = (isNaN(bv) ? '' : '<div class="bigrow"><span class="big">' + fmt(bv) + '</span><span class="bigsub">views</span></div>') +
+      '<ul class="rv-lines"><li>' + link(rv('Best Reel'), rv('Best Reel Link')) + '</li>' + (isNaN(br) ? '' : '<li>' + fmt(br) + ' reach</li>') + '</ul>';
+  } else {
+    var wk = D.posts.filter(function (p) { return p.type === 'REELS' && p.date >= addDays(R, -6) && p.date <= R; }).sort(function (a, b) { return b.views - a.views; }), best = wk[0];
+    if (best) {
+      bText = short(best.caption, 60) + ' (' + shortDate(best.date) + (best.time ? ', ' + best.time : '') + ') – ' + fmt(best.views) + ' views aur ' + fmt(best.reach) + ' reach.';
+      bBody = '<div class="bigrow"><span class="big">' + fmt(best.views) + '</span><span class="bigsub">views</span></div><ul class="rv-lines"><li>' + link(short(best.caption, 60), best.link) + ' (' + esc(shortDate(best.date)) + (best.time ? ', ' + esc(best.time) : '') + ')</li><li>' + fmt(best.reach) + ' reach, ' + fmt(best.likes) + ' likes, ' + fmt(best.shares) + ' shares</li>' + (wk.length > 1 ? '<li>Is hafte ki ' + wk.length + ' reels mein sabse aage.</li>' : '') + '</ul>';
+    } else { bText = 'Pichhle 7 din mein koi reel post nahi hui.'; bBody = '<ul class="rv-lines"><li>' + bText + '</li></ul>'; }
+  }
   html += rvCard('Pichhle 7 din', 'Sabse achhi reel', 'i-film', bBody);
   T.push('Sabse achhi reel (pichhle 7 din)', bText, '');
 
@@ -1027,16 +1242,19 @@ function renderReview() {
 
   /* ---- rows per tab ---- */
   html += rvCard('Sheet', 'Har tab mein judi rows', 'i-grid',
-    '<div class="tw" style="margin-top:8px"><table><tbody>' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="n"><b>' + fmt(r[1]) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
-    '<div class="rv-note">Posts: us din jin posts ka naya snapshot liya gaya. Data Sources tab dashboard mein nahi aata.</div>');
+    '<div class="tw" style="margin-top:8px"><table><tbody>' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="n"><b>' + fmt(r[1]) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+    (rowsExact ? '' : '<div class="rv-note">Posts: us din jin posts ka naya snapshot liya gaya. Data Sources tab dashboard mein nahi aata.</div>'));
   T.push('Har tab mein judi rows'); rows.forEach(function (r) { T.push(r[0] + ': ' + r[1]); });
   html += negHtml;
+
+  /* ---- full report text from the Daily Report tab ---- */
+  if (has('Report Text')) html += rvCard('Daily report', 'Poori report', 'i-calendar', '<div class="rv-text">' + esc(rv('Report Text')) + '</div>', 'rv-wide');
 
   if ($('rvBody')._h !== html) {
     $('rvBody').innerHTML = html; $('rvBody')._h = html;
     if (!RM) Array.prototype.forEach.call($('rvBody').children, function (c, i) { c.style.animation = 'assemble .7s var(--ease) both'; c.style.animationDelay = (i * 70) + 'ms'; });
   }
-  window._rvText = T.join('\n');
+  window._rvText = has('Report Text') ? title + '\n\n' + rv('Report Text') : T.join('\n');
 }
 
 function renderOverview() {
@@ -1243,7 +1461,7 @@ $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogi
 window.addEventListener('resize', function () { clearTimeout(window._rz); window._rz = setTimeout(syncSegs, 120); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncSegs);
 
-drawTopo(); initTilt();
+drawTopo(); initTilt(); initWater();
 try { localStorage.removeItem('igdash_cache'); } catch (e) {}
 if (PW) { showApp(); load(true); startAuto(); } else showLogin('');
 </script>
