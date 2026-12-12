@@ -6,274 +6,506 @@
 <title>Instagram Analytics – nagarmal_com</title>
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="theme-color" content="#1b2230">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
+/* =========================================================
+   THEME  (warm stone + navy ink + terracotta accent)
+   ========================================================= */
 *,*::before,*::after{box-sizing:border-box}
 :root{
-  --bg:#f7faf3; --card:#ffffff; --text:#33402f; --muted:#7a8574;
-  --gold:#c9a74e; --gold-soft:#f5ecd2; --green:#5b8c6a; --green-soft:#e6f1e8;
-  --border:rgba(91,140,106,0.22); --border-strong:rgba(91,140,106,0.5);
-  --neg:#c4574f; --pos:#4f9a6a; --spam:#c9a74e; --neu:#8a9a90; --na:#a3ab9f;
+  --page:#ebe6de; --page-2:#e3ddd3; --card:#fffdf9; --card-2:#f7f3ec;
+  --ink:#1b2230; --ink-2:#5d6470; --ink-3:#8b919b;
+  --line:rgba(27,34,48,.10); --line-2:rgba(27,34,48,.18);
+  --accent:#d4553a; --accent-2:#b9442b; --accent-soft:#fbe9e3;
+  --blue:#2f6fb0; --teal:#1f9d7a; --ochre:#d39a17;
+  --pos:#2f7d52; --pos-soft:#e3f1e8; --neg:#b8352b; --neg-soft:#fbe7e4;
+  --spam:#d39a17; --spam-ink:#8a6410; --spam-soft:#fbf1d9; --neu:#868b94; --neu-soft:#eef0f2;
+  --navy:#1b2230; --navy-2:#273044;
+  --r:14px; --r-sm:9px;
+  --shadow:0 1px 0 rgba(255,255,255,.7) inset,0 1px 2px rgba(27,34,48,.06),0 8px 24px -8px rgba(27,34,48,.14);
+  --shadow-lg:0 2px 4px rgba(27,34,48,.06),0 24px 60px -18px rgba(27,34,48,.35);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --cond:'Barlow Condensed','Arial Narrow',sans-serif;
+  --serif:'Instrument Serif',Georgia,serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
-body{margin:0;font-family:'Jost',Arial,sans-serif;font-size:15px;color:var(--text);background:var(--bg);
-  background-image:radial-gradient(ellipse at 15% 0%,rgba(201,167,78,0.10) 0%,transparent 55%),radial-gradient(ellipse at 85% 100%,rgba(91,140,106,0.10) 0%,transparent 55%);min-height:100vh}
-body::before,body::after{content:'';position:fixed;width:160px;height:160px;border:1.5px solid rgba(91,140,106,0.18);pointer-events:none;z-index:0}
-body::before{top:16px;left:16px;border-right:none;border-bottom:none}
-body::after{bottom:16px;right:16px;border-left:none;border-top:none}
-.top-bar{height:5px;background:linear-gradient(90deg,#c9a74e 0%,#a8cfb4 50%,#c9a74e 100%);background-size:200% 100%;animation:shimmer 4s linear infinite}
-@keyframes shimmer{to{background-position:-200% 0}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);font-size:14.5px;color:var(--ink);background:var(--page);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:rgba(212,85,58,.45);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+button{font-family:inherit}
+
+/* ---------- animated topographic background ---------- */
+#topo{position:fixed;inset:-10%;width:120%;height:120%;z-index:0;pointer-events:none;opacity:.55}
+#topo g{animation:drift 70s ease-in-out infinite alternate;transform-origin:50% 50%}
+#topo g:nth-child(2){animation-duration:90s;animation-direction:alternate-reverse}
+#topo g:nth-child(3){animation-duration:110s}
+@keyframes drift{from{transform:translate(0,0) rotate(0)}to{transform:translate(-40px,25px) rotate(4deg)}}
+
+/* ---------- keyframes ---------- */
+@keyframes assemble{from{opacity:0;transform:perspective(1100px) translate3d(0,34px,-120px) rotateX(16deg)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes spin{to{transform:rotate(360deg)}}
-h1,h2,.serif{font-family:'Cormorant Garamond',Georgia,serif}
-header{position:relative;z-index:1;background:var(--card);border-bottom:1px solid var(--border);padding:18px 28px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-header .eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-header h1{margin:2px 0 0;font-size:30px;font-weight:700;color:var(--text);letter-spacing:.01em}
-header .sub{font-size:13px;color:var(--muted)}
-.live{display:inline-flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--na);display:inline-block}
-.dot.ok{background:var(--pos);box-shadow:0 0 0 3px rgba(79,154,106,0.18)}
-.dot.busy{background:var(--gold)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,125,82,.45)}70%{box-shadow:0 0 0 8px rgba(47,125,82,0)}100%{box-shadow:0 0 0 0 rgba(47,125,82,0)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes layerIn1{from{transform:translate3d(0,-70px,-160px) rotateX(24deg);opacity:0}to{transform:translate3d(0,-14px,-40px) rotateX(0);opacity:1}}
+@keyframes layerIn2{from{transform:translate3d(0,-120px,-260px) rotateX(30deg);opacity:0}to{transform:translate3d(0,-26px,-80px) rotateX(0);opacity:1}}
+@keyframes cardIn{from{transform:perspective(1200px) translate3d(0,80px,0) rotateX(22deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes stripe{to{background-position:40px 0}}
+
+/* ---------- brand ---------- */
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;flex:none;border-radius:11px;background:var(--navy);display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(27,34,48,.6)}
+.logo svg{width:26px;height:26px}
+.brand-name{font-family:var(--cond);font-weight:800;font-size:25px;letter-spacing:.04em;line-height:1;text-transform:uppercase}
+.brand-sub{font-size:12px;color:var(--ink-2);margin-top:3px}
+
+/* =========================================================
+   LOGIN  (exploded layers that assemble)
+   ========================================================= */
+#login{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;perspective:1400px}
+.login-stack{position:relative;width:100%;max-width:420px;transform-style:preserve-3d}
+.login-stack .layer{position:absolute;inset:0;border-radius:18px;background:var(--card-2);border:1px solid var(--line);box-shadow:var(--shadow)}
+.login-stack .l1{animation:layerIn1 1s var(--ease) .15s both}
+.login-stack .l2{background:#efe9df;animation:layerIn2 1.1s var(--ease) both}
+.login-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden;animation:cardIn .9s var(--ease) .25s both}
+.login-card .stripe{height:4px;background:linear-gradient(90deg,var(--accent) 0 33%,var(--navy) 33% 66%,var(--ochre) 66%)}
+.login-body{padding:34px 34px 28px}
+.login-body .brand{margin-bottom:26px}
+.login-body h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:38px;line-height:1.05;margin:0 0 8px;letter-spacing:-.01em}
+.login-body p{color:var(--ink-2);margin:0 0 22px;font-size:14px}
+.field{position:relative;margin-bottom:12px}
+.field svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--ink-3)}
+.login-body input{width:100%;height:50px;padding-left:42px;font-size:15px}
+.login-body .btn{width:100%;height:50px;font-size:14px}
+.login-err{color:var(--neg);font-size:13px;min-height:20px;margin-top:12px;text-align:center}
+.login-foot{border-top:1px solid var(--line);padding:12px 34px;font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;background:var(--card-2)}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* =========================================================
+   CONTROLS
+   ========================================================= */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line-2);border-radius:10px;padding:9px 15px;font-size:13px;font-weight:600;cursor:pointer;background:var(--card);color:var(--ink);transition:transform .15s var(--ease),background .2s,box-shadow .2s,border-color .2s;white-space:nowrap}
+.btn:hover{border-color:var(--ink);box-shadow:0 4px 14px -6px rgba(27,34,48,.35);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.dark:hover{background:var(--navy-2)}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn svg{width:15px;height:15px}
+.btn.busy svg{animation:spin .9s linear infinite}
+input,select{padding:8px 11px;border:1px solid var(--line-2);border-radius:9px;font-family:var(--sans);font-size:13.5px;color:var(--ink);background:var(--card);outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(212,85,58,.16)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.seg{display:inline-flex;background:var(--page-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px;position:relative}
+.seg button{position:relative;z-index:1;border:0;background:transparent;padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:color .25s}
+.seg button.on{color:var(--ink)}
+.seg .ink{position:absolute;z-index:0;top:3px;bottom:3px;border-radius:8px;background:var(--card);box-shadow:0 1px 3px rgba(27,34,48,.14);transition:left .35s var(--ease),width .35s var(--ease)}
+.lbl-sm{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+
+/* =========================================================
+   APP SHELL
+   ========================================================= */
+#app{position:relative;z-index:1}
+.shell{max-width:1440px;margin:0 auto;padding:0 28px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:22px 0 16px;animation:fadeIn .6s both}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--ink-2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);display:inline-block;flex:none}
+.dot.ok{background:var(--pos);animation:pulse 2.2s infinite}
+.dot.busy{background:var(--ochre)}
 .dot.bad{background:var(--neg)}
 .spin{display:inline-block;animation:spin 1s linear infinite}
-.alert{position:relative;z-index:1;display:none;margin:12px auto 0;max-width:1400px;padding:10px 16px;border-radius:6px;font-size:14px;background:#fbefed;border:1px solid rgba(196,87,79,0.35);color:#8a3a33}
+.top-actions{display:flex;gap:8px;align-items:center}
+#sheetInfo:empty{display:none}
+.alert{display:none;margin:0 0 14px;padding:11px 16px;border-radius:12px;font-size:13.5px;background:var(--neg-soft);border:1px solid rgba(184,53,43,.3);color:#7d241d;animation:fadeIn .3s both}
 .alert.on{display:block}
-.btn{border:1px solid var(--border);border-radius:6px;padding:8px 16px;font-family:'Jost',sans-serif;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:var(--green-soft);color:var(--green);transition:all .2s}
-.btn:hover{background:var(--green);color:#fff}
-.btn.alt{background:var(--green);color:#fff;border-color:var(--green)}
-.btn.alt:hover{background:#4a7758}
-.btn.ghost{background:#fff;color:var(--text)}
-.btn.ghost:hover{background:var(--gold-soft);color:var(--text)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.bar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,0.96);border-bottom:1px solid var(--border);padding:10px 28px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
-.bar label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
-input,select{padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-family:'Jost',sans-serif;font-size:14px;color:var(--text);background:var(--bg);outline:none}
-input:focus,select:focus{border-color:var(--border-strong);background:#fff;box-shadow:0 0 0 3px rgba(91,140,106,0.12)}
-.tabs{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;padding:16px 28px 0;max-width:1400px;margin:0 auto}
-.tab{border:1px solid var(--border);background:#fff;border-radius:999px;padding:7px 16px;font-family:'Jost',sans-serif;font-size:14px;color:var(--text);cursor:pointer;transition:all .2s}
-.tab:hover{border-color:var(--gold)}
-.tab.on{background:var(--green);color:#fff;border-color:var(--green)}
-main{position:relative;z-index:1;padding:16px 28px 36px;max-width:1400px;margin:0 auto}
-section.page{display:none;flex-direction:column;gap:16px;animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both}
+
+/* filter bar */
+.bar{position:sticky;top:10px;z-index:6;display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end;background:rgba(255,253,249,.86);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);animation:fadeIn .6s .1s both}
+.bar .f{display:flex;flex-direction:column;gap:5px}
+.bar .grow{flex:1}
+
+/* tabs */
+.tabs{position:relative;display:flex;gap:4px;margin:18px 0 6px;padding:4px;background:var(--page-2);border:1px solid var(--line);border-radius:14px;overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;z-index:1;border:0;background:transparent;padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:color .25s;display:inline-flex;align-items:center;gap:7px}
+.tab svg{width:16px;height:16px;opacity:.8}
+.tab:hover{color:var(--ink)}
+.tab.on{color:#fff}
+.tab-ink{position:absolute;z-index:0;top:4px;bottom:4px;border-radius:10px;background:var(--navy);box-shadow:0 6px 16px -6px rgba(27,34,48,.6);transition:left .45s var(--ease),width .45s var(--ease)}
+
+main{padding:12px 0 40px}
+section.page{display:none;flex-direction:column;gap:16px}
 section.page.on{display:flex}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px 16px;box-shadow:0 4px 18px rgba(91,140,106,0.07)}
-.card .lbl{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
-.card .num{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;margin-top:2px;color:var(--text);line-height:1.15}
-.card .hint{font-size:12px;color:var(--muted);margin-top:2px}
-.card.neg .num{color:var(--neg)}.card.pos .num{color:var(--pos)}.card.spam .num{color:#a8862f}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:18px;box-shadow:0 4px 18px rgba(91,140,106,0.07);position:relative}
-.panel::before{content:'';position:absolute;top:0;left:18px;width:50px;height:2px;background:linear-gradient(90deg,var(--gold),var(--green))}
-.panel h2{margin:0 0 4px;font-size:22px;font-weight:700;color:var(--text)}
-.panel .note,.note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
-.row label{font-size:12px;color:var(--muted)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
-.chartbox{position:relative;height:280px}
-.tw{overflow-x:auto}
+section.page.enter > *,section.page.enter .stagger > *{animation:assemble .75s var(--ease) both;animation-delay:calc(var(--i,0) * 65ms)}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px 14px;box-shadow:var(--shadow);transition:transform .25s var(--ease),box-shadow .25s;transform-style:preserve-3d;will-change:transform}
+.card.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0)}
+.card.tilt:hover{box-shadow:var(--shadow-lg)}
+.card .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card .lbl{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.card .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card-2);color:var(--ink-2);border:1px solid var(--line)}
+.card .ico svg{width:16px;height:16px}
+.card .num{font-family:var(--cond);font-size:38px;font-weight:700;line-height:1;margin-top:10px;letter-spacing:.01em;font-variant-numeric:proportional-nums}
+.card .hint{font-size:12px;color:var(--ink-2);margin-top:6px;min-height:15px}
+.card.neg .ico{background:var(--neg-soft);color:var(--neg);border-color:transparent}
+.card.pos .ico{background:var(--pos-soft);color:var(--pos);border-color:transparent}
+.card.spam .ico{background:var(--spam-soft);color:var(--spam-ink);border-color:transparent}
+.card.acc .ico{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+body.loading .card .num,body.loading .hero .big{color:transparent!important;background:linear-gradient(90deg,var(--page-2) 0%,#f4efe7 50%,var(--page-2) 100%);background-size:200% 100%;animation:shimmer 1.3s linear infinite;border-radius:8px;width:70%}
+
+/* hero (overview) */
+.hero-row{display:grid;grid-template-columns:minmax(320px,1.1fr) 2fr;gap:16px}
+.hero-wrap{position:relative;perspective:1200px}
+.hero-wrap::before,.hero-wrap::after{content:'';position:absolute;left:14px;right:14px;border-radius:var(--r);background:var(--card-2);border:1px solid var(--line);box-shadow:var(--shadow);z-index:0}
+.hero-wrap::before{top:-8px;bottom:8px;left:22px;right:22px;background:#efe9df}
+.hero-wrap::after{top:-4px;bottom:4px}
+section.page.enter .hero-wrap::before{animation:layerIn2 1s var(--ease) both}
+section.page.enter .hero-wrap::after{animation:layerIn1 1s var(--ease) .08s both}
+.hero{position:relative;z-index:1;height:100%;background:var(--navy);color:#fff;border-radius:var(--r);padding:20px 22px 16px;box-shadow:var(--shadow-lg);overflow:hidden;display:flex;flex-direction:column}
+.hero::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(212,85,58,.35),transparent 70%);pointer-events:none}
+.hero .lbl{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.hero .bigrow{display:flex;align-items:baseline;gap:10px;margin-top:6px;flex-wrap:wrap}
+.hero .big{font-family:var(--cond);font-size:72px;font-weight:800;line-height:.95;letter-spacing:.01em}
+.hero .unit{font-family:var(--cond);font-size:20px;font-weight:700;letter-spacing:.06em;color:rgba(255,255,255,.55);text-transform:uppercase}
+.hero .hint{font-size:12.5px;color:rgba(255,255,255,.7);margin-top:6px}
+.hero .mini{display:flex;gap:22px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.hero .mini .v{font-family:var(--cond);font-size:26px;font-weight:700;line-height:1;margin-top:3px}
+.hero .spark{position:relative;height:84px;margin:12px -6px 0;flex:1;min-height:70px}
+.hero .spark-l{font-size:11px;color:rgba(255,255,255,.5);margin-top:2px}
+
+/* panels */
+.panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.panel h2{margin:0;font-family:var(--serif);font-style:italic;font-weight:400;font-size:27px;line-height:1.1;letter-spacing:-.005em}
+.panel .kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.note{font-size:12.5px;color:var(--ink-2);margin:6px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;margin-bottom:4px}
+.row label{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:16px}
+.chartbox{position:relative;height:290px}
+.chartbox.sm{height:240px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2);margin:2px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* sentiment bar */
+.sent{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--page-2);gap:2px;margin:12px 0 10px}
+.sent span{display:block;height:100%;width:0;transition:width 1.1s var(--ease)}
+.sent span:first-child{border-radius:7px 0 0 7px}.sent span:last-child{border-radius:0 7px 7px 0}
+
+/* tables */
+.tw{overflow-x:auto;margin:0 -4px;padding:0 4px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green);border-bottom:2px solid var(--border);padding:8px;white-space:nowrap}
-th.s{cursor:pointer}
-td{border-bottom:1px solid var(--border);padding:8px;vertical-align:top}
-tbody tr:hover{background:var(--green-soft)}
+th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);border-bottom:1px solid var(--line-2);padding:10px 9px;white-space:nowrap;background:var(--card);position:sticky;top:0}
+th.s{cursor:pointer;user-select:none;transition:color .2s}
+th.s:hover{color:var(--accent)}
+td{border-bottom:1px solid var(--line);padding:10px 9px;vertical-align:top}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:#faf6ef}
+tbody tr.in{animation:fadeIn .4s both}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td.cap{max-width:320px}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;color:#fff}
-.pill.Negative{background:var(--neg)}.pill.Positive{background:var(--pos)}.pill.Spam{background:var(--spam)}.pill.Neutral{background:var(--neu)}
-.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px}
+th.n{text-align:right}
+td.cap{max-width:340px}
+td .bar-in{height:6px;border-radius:3px;background:var(--accent);transform-origin:left;animation:grow .9s var(--ease) both;margin-top:5px;opacity:.85}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.Negative{background:var(--neg-soft);color:var(--neg)}
+.pill.Positive{background:var(--pos-soft);color:var(--pos)}
+.pill.Spam{background:var(--spam-soft);color:var(--spam-ink)}
+.pill.Neutral{background:var(--neu-soft);color:#5b616b}
+.rank{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;margin-right:8px;flex:none}
+.cell-flex{display:flex;align-items:flex-start}
+.pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px;color:var(--ink-2)}
+.tag{display:inline-block;font-family:var(--sans);font-style:normal;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 9px;margin-left:8px;vertical-align:middle}
+.empty{padding:22px;text-align:center;color:var(--ink-3)}
+.err{color:#ffb4a8}
+
+/* insights */
 .ins{display:flex;flex-direction:column;gap:10px}
-.ins .item{border-left:4px solid var(--gold);background:var(--gold-soft);padding:11px 14px;border-radius:5px;font-size:14.5px;line-height:1.5}
-.ins .item.good{border-color:var(--pos);background:var(--green-soft)}
-.ins .item.warn{border-color:var(--neg);background:#fbefed}
-.na-list li{margin:6px 0;font-size:14.5px}
-.tag{display:inline-block;font-family:'Jost',sans-serif;font-size:11px;background:var(--green-soft);color:var(--green);border-radius:4px;padding:2px 7px;margin-left:6px;vertical-align:middle}
-.empty{padding:16px;text-align:center;color:var(--muted)}
-.err{color:var(--neg)}
-a{color:var(--green);font-weight:500}
-a:hover{color:var(--gold)}
-/* LOGIN */
-#login{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
-.login-card{background:#fff;border:1px solid var(--border);border-radius:8px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 10px 45px rgba(91,140,106,0.16);animation:fadeUp .6s cubic-bezier(.22,1,.36,1) both}
-.login-body{padding:36px 36px 30px;text-align:center}
-.login-body .eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.login-body h1{font-size:32px;font-weight:700;margin:6px 0 6px}
-.login-body p{color:var(--muted);font-size:14px;margin:0 0 22px}
-.login-body input{width:100%;height:48px;font-size:15px;margin-bottom:12px}
-.login-body .btn{width:100%;height:48px}
-.login-err{color:var(--neg);font-size:13.5px;min-height:20px;margin-top:10px}
-.divider{display:flex;align-items:center;gap:12px;margin:0 0 20px}
-.divider-line{flex:1;height:1px;background:var(--border)}
-.divider-diamond{width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
-@media (max-width:560px){header,.bar,.tabs,main{padding-left:14px;padding-right:14px}.grid2{grid-template-columns:1fr}header h1{font-size:24px}}
+.ins .item{position:relative;border:1px solid var(--line);background:var(--card-2);padding:13px 16px 13px 20px;border-radius:12px;font-size:14px;line-height:1.55;overflow:hidden;animation:assemble .6s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+.ins .item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ochre);transform-origin:top;animation:grow .7s var(--ease) both}
+.ins .item.good::before{background:var(--pos)}
+.ins .item.warn::before{background:var(--neg)}
+.na-list{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.na-list li{font-size:14px;padding:10px 14px;border-radius:10px;background:var(--card-2);border:1px solid var(--line)}
+
+footer{padding:10px 0 34px;font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+@media (max-width:980px){.hero-row{grid-template-columns:1fr}}
+@media (max-width:620px){.shell{padding:0 14px}.grid2{grid-template-columns:1fr}.hero .big{font-size:56px}.panel h2{font-size:23px}.bar{position:relative;top:auto}.card .num{font-size:32px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#topo g{animation:none}}
 </style>
 </head>
-<body>
-<!-- LOGIN SCREEN -->
+<body class="loading">
+
+<!-- animated contour lines (drawn by script) -->
+<svg id="topo" aria-hidden="true"></svg>
+
+<!-- reusable icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.3-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1M18 14v6M15 17h6"/></symbol>
+    <symbol id="i-user-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.3-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1M15 17h6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.3-9.2C1.5 7.6 3.6 4.5 7 4.5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.5 3.1 4.3 6.3C19.5 15.4 12 20 12 20z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.5-1.8 1.8-2.8 3.5-2.8s3 1 3.5 2.8M15 10h3M15 14h3"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 26 26"><path d="M5 21 11 5h4L9 21z" fill="#fff"/><path d="M12 21 18 5h3.5l-6 16z" fill="#d4553a"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===================== LOGIN ===================== -->
 <div id="login">
-  <div class="login-card">
-    <div class="top-bar"></div>
-    <div class="login-body">
-      <div class="eyebrow">Nagarmal Sheonarain Private Limited</div>
-      <h1>Instagram Analytics</h1>
-      <div class="divider"><div class="divider-line"></div><div class="divider-diamond"></div><div class="divider-line"></div></div>
-      <p>Enter the password to open the dashboard.</p>
-      <input type="password" id="pw" placeholder="Password" autocomplete="current-password">
-      <button class="btn alt" id="loginBtn">Unlock Dashboard</button>
-      <div class="login-err" id="loginErr"></div>
+  <div class="login-stack">
+    <div class="layer l2"></div>
+    <div class="layer l1"></div>
+    <div class="login-card" id="loginCard">
+      <div class="stripe"></div>
+      <div class="login-body">
+        <div class="brand">
+          <div class="logo"><svg><use href="#i-logo"/></svg></div>
+          <div><div class="brand-name">Nagarmal</div><div class="brand-sub">Nagarmal Sheonarain Private Limited</div></div>
+        </div>
+        <h1>Instagram analytics</h1>
+        <p>Enter the password to open the dashboard.</p>
+        <div class="field"><svg><use href="#i-lock"/></svg><input type="password" id="pw" placeholder="Password" autocomplete="current-password"></div>
+        <button class="btn primary" id="loginBtn">Unlock dashboard</button>
+        <div class="login-err" id="loginErr"></div>
+      </div>
+      <div class="login-foot"><span>@nagarmal_com</span><span>Data from Google Sheet</span></div>
     </div>
   </div>
 </div>
 
+<!-- ===================== APP ===================== -->
 <div id="app" style="display:none">
-<div class="top-bar"></div>
-<header>
-  <div>
-    <div class="eyebrow">Nagarmal Sheonarain Private Limited</div>
-    <h1>Instagram Analytics Dashboard</h1>
-    <div class="sub">@nagarmal_com · <span class="live"><span class="dot" id="liveDot"></span><span id="updated">loading…</span></span></div>
-    <div class="sub" id="sheetInfo"></div>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <button class="btn" id="refreshBtn">⟳ Refresh</button>
-    <button class="btn ghost" id="logoutBtn">Lock</button>
-  </div>
-</header>
-<div class="alert" id="alertBox"></div>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg><use href="#i-logo"/></svg></div>
+      <div>
+        <div class="brand-name">Nagarmal · Instagram</div>
+        <div class="brand-sub">@nagarmal_com · Nagarmal Sheonarain Private Limited</div>
+      </div>
+    </div>
+    <div class="status">
+      <span class="chip"><span class="dot" id="liveDot"></span><span id="updated">loading…</span></span>
+      <span class="chip" id="sheetInfo"></span>
+    </div>
+    <div class="top-actions">
+      <button class="btn dark" id="refreshBtn"><svg><use href="#i-refresh"/></svg>Refresh</button>
+      <button class="btn" id="logoutBtn"><svg><use href="#i-lock"/></svg>Lock</button>
+    </div>
+  </header>
 
-<div class="bar">
-  <label>Start date<input type="date" id="gStart"></label>
-  <label>End date<input type="date" id="gEnd"></label>
-  <label>Quick range<select id="gQuick"><option value="">All data</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></label>
-  <label>Content type<select id="gType"><option value="">All</option><option value="REELS">Reels only</option><option value="FEED">Posts only</option></select></label>
-  <label>&nbsp;<button class="btn ghost" id="gClear">Clear filters</button></label>
-</div>
+  <div class="alert" id="alertBox"></div>
 
-<div class="tabs" id="tabs">
-  <button class="tab on" data-p="overview">Overview</button>
-  <button class="tab" data-p="reels">Top Reels</button>
-  <button class="tab" data-p="audience">Followers</button>
-  <button class="tab" data-p="engagement">Engagement</button>
-  <button class="tab" data-p="comments">Comments</button>
-  <button class="tab" data-p="insights">Smart Insights</button>
-</div>
+  <div class="bar">
+    <div class="f"><span class="lbl-sm">Quick range</span>
+      <div class="seg" data-for="gQuick"><span class="ink"></span>
+        <button data-v="">All</button><button data-v="7">7 days</button><button data-v="14">14 days</button><button data-v="30">30 days</button>
+      </div>
+      <select id="gQuick" class="sr" tabindex="-1" aria-hidden="true"><option value="">All data</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select>
+    </div>
+    <label class="f"><span class="lbl-sm">Start date</span><input type="date" id="gStart"></label>
+    <label class="f"><span class="lbl-sm">End date</span><input type="date" id="gEnd"></label>
+    <div class="f"><span class="lbl-sm">Content</span>
+      <div class="seg" data-for="gType"><span class="ink"></span>
+        <button data-v="">All</button><button data-v="REELS">Reels</button><button data-v="FEED">Posts</button>
+      </div>
+      <select id="gType" class="sr" tabindex="-1" aria-hidden="true"><option value="">All</option><option value="REELS">Reels only</option><option value="FEED">Posts only</option></select>
+    </div>
+    <div class="grow"></div>
+    <div class="f"><button class="btn sm" id="gClear">Clear filters</button></div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <span class="tab-ink" id="tabInk"></span>
+    <button class="tab on" data-p="overview"><svg><use href="#i-grid"/></svg>Overview</button>
+    <button class="tab" data-p="reels"><svg><use href="#i-film"/></svg>Top Reels</button>
+    <button class="tab" data-p="audience"><svg><use href="#i-users"/></svg>Followers</button>
+    <button class="tab" data-p="engagement"><svg><use href="#i-bolt"/></svg>Engagement</button>
+    <button class="tab" data-p="comments"><svg><use href="#i-chat"/></svg>Comments</button>
+    <button class="tab" data-p="insights"><svg><use href="#i-spark"/></svg>Smart Insights</button>
+  </nav>
 
 <main>
+<!-- ============ OVERVIEW ============ -->
 <section class="page on" id="p-overview">
-  <div class="cards">
-    <div class="card"><div class="lbl">Followers</div><div class="num" id="oFollowers">–</div><div class="hint" id="oFollowersHint"></div></div>
-    <div class="card"><div class="lbl">Following</div><div class="num" id="oFollowing">–</div></div>
-    <div class="card"><div class="lbl">Total posts (account)</div><div class="num" id="oMedia">–</div></div>
-    <div class="card"><div class="lbl">Reels (selected dates)</div><div class="num" id="oReels">–</div></div>
-    <div class="card"><div class="lbl">Views</div><div class="num" id="oViews">–</div></div>
-    <div class="card"><div class="lbl">Reach</div><div class="num" id="oReach">–</div></div>
-    <div class="card"><div class="lbl">Likes</div><div class="num" id="oLikes">–</div></div>
-    <div class="card"><div class="lbl">Comments</div><div class="num" id="oComments">–</div></div>
-    <div class="card"><div class="lbl">Shares</div><div class="num" id="oShares">–</div></div>
-    <div class="card"><div class="lbl">Saves</div><div class="num" id="oSaves">–</div></div>
-    <div class="card"><div class="lbl">Profile visits</div><div class="num" id="oProfile">–</div><div class="hint" id="oProfileHint"></div></div>
-    <div class="card"><div class="lbl">Follower growth</div><div class="num" id="oGrowth">–</div><div class="hint">new followers in selected dates</div></div>
+  <div class="hero-row">
+    <div class="hero-wrap">
+      <div class="hero">
+        <div class="lbl">Followers</div>
+        <div class="bigrow"><span class="big" id="oFollowers">–</span><span class="unit">people</span></div>
+        <div class="hint" id="oFollowersHint"></div>
+        <div class="mini">
+          <div><div class="lbl">Following</div><div class="v" id="oFollowing">–</div></div>
+          <div><div class="lbl">Total posts</div><div class="v" id="oMedia">–</div></div>
+          <div><div class="lbl">Reels (selected)</div><div class="v" id="oReels">–</div></div>
+        </div>
+        <div class="spark"><canvas id="heroSpark"></canvas></div>
+        <div class="spark-l" id="sparkLbl">Daily account reach</div>
+      </div>
+    </div>
+    <div class="cards stagger">
+      <div class="card tilt acc"><div class="head"><span class="lbl">Views</span><span class="ico"><svg><use href="#i-eye"/></svg></span></div><div class="num" id="oViews">–</div><div class="hint">posts in selected dates</div></div>
+      <div class="card tilt"><div class="head"><span class="lbl">Reach</span><span class="ico"><svg><use href="#i-radar"/></svg></span></div><div class="num" id="oReach">–</div><div class="hint">accounts reached</div></div>
+      <div class="card tilt"><div class="head"><span class="lbl">Likes</span><span class="ico"><svg><use href="#i-heart"/></svg></span></div><div class="num" id="oLikes">–</div><div class="hint">&nbsp;</div></div>
+      <div class="card tilt"><div class="head"><span class="lbl">Comments</span><span class="ico"><svg><use href="#i-chat"/></svg></span></div><div class="num" id="oComments">–</div><div class="hint">&nbsp;</div></div>
+      <div class="card tilt"><div class="head"><span class="lbl">Shares</span><span class="ico"><svg><use href="#i-share"/></svg></span></div><div class="num" id="oShares">–</div><div class="hint">&nbsp;</div></div>
+      <div class="card tilt"><div class="head"><span class="lbl">Saves</span><span class="ico"><svg><use href="#i-bookmark"/></svg></span></div><div class="num" id="oSaves">–</div><div class="hint">&nbsp;</div></div>
+      <div class="card tilt"><div class="head"><span class="lbl">Profile visits</span><span class="ico"><svg><use href="#i-profile"/></svg></span></div><div class="num" id="oProfile">–</div><div class="hint" id="oProfileHint"></div></div>
+      <div class="card tilt pos"><div class="head"><span class="lbl">Follower growth</span><span class="ico"><svg><use href="#i-trend"/></svg></span></div><div class="num" id="oGrowth">–</div><div class="hint">new followers in selected dates</div></div>
+    </div>
   </div>
   <p class="note" style="margin:0">Views, reach, likes, comments, shares and saves are lifetime totals of the posts published in the selected dates.</p>
   <div class="panel">
-    <div class="row"><h2>Account performance</h2>
-      <label>Group by <select id="perfGroup"><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></label></div>
-    <p class="note">Account reach and new followers, from Instagram account insights.</p>
-    <div class="chartbox"><canvas id="perfChart"></canvas></div>
+    <div class="row">
+      <div><div class="kicker">Account insights</div><h2>Account performance</h2></div>
+      <label>Group by <select id="perfGroup"><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></label>
+    </div>
+    <p class="note">Account reach and new followers from Instagram account insights. Shown as two charts so each keeps its own scale.</p>
+    <div class="grid2">
+      <div><div class="lbl-sm" style="margin-bottom:6px">Reach</div><div class="chartbox sm"><canvas id="perfChart"></canvas></div></div>
+      <div><div class="lbl-sm" style="margin-bottom:6px">New followers</div><div class="chartbox sm"><canvas id="perfChart2"></canvas></div></div>
+    </div>
   </div>
 </section>
 
+<!-- ============ TOP REELS ============ -->
 <section class="page" id="p-reels">
   <div class="panel">
-    <div class="row"><h2>Top 10 reels</h2>
+    <div class="row">
+      <div><div class="kicker">Leaderboard</div><h2>Top 10 reels</h2></div>
       <label>Rank by <select id="topMetric">
         <option value="views">Views</option><option value="likes">Likes</option><option value="shares">Shares</option>
-        <option value="comments">Comments</option><option value="saves">Saves</option><option value="reach">Reach</option><option value="er">Engagement rate</option></select></label></div>
-    <div class="chartbox"><canvas id="topChart"></canvas></div>
+        <option value="comments">Comments</option><option value="saves">Saves</option><option value="reach">Reach</option><option value="er">Engagement rate</option></select></label>
+    </div>
+    <div class="chartbox" style="height:340px"><canvas id="topChart"></canvas></div>
   </div>
   <div class="panel">
-    <div class="row"><h2>All posts and reels <span class="tag" id="postCount"></span></h2>
+    <div class="row">
+      <div><div class="kicker">Library</div><h2>All posts and reels <span class="tag" id="postCount"></span></h2></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <input type="search" id="postSearch" placeholder="Search captions">
-        <button class="btn alt" id="postCsv">Export CSV</button><button class="btn alt" id="postXlsx">Export Excel</button>
-      </div></div>
+        <button class="btn sm" id="postCsv"><svg><use href="#i-down"/></svg>CSV</button>
+        <button class="btn sm primary" id="postXlsx"><svg><use href="#i-down"/></svg>Excel</button>
+      </div>
+    </div>
     <p class="note">Click a column name to sort. Tick 2–4 reels to compare them below.</p>
     <div class="tw"><table><thead><tr id="postHead"></tr></thead><tbody id="postBody"></tbody></table></div>
     <div class="pager"><span>Rows per page <select id="postSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></span>
-      <span><button class="btn ghost" id="postPrev">‹</button> <span id="postPage"></span> <button class="btn ghost" id="postNext">›</button></span></div>
+      <span style="display:flex;align-items:center;gap:8px"><button class="btn sm" id="postPrev">‹</button> <span id="postPage"></span> <button class="btn sm" id="postNext">›</button></span></div>
   </div>
   <div class="panel">
-    <div class="row"><h2>Reel comparison</h2><button class="btn ghost" id="cmpClear">Clear selection</button></div>
+    <div class="row"><div><div class="kicker">Side by side</div><h2>Reel comparison</h2></div><button class="btn sm" id="cmpClear">Clear selection</button></div>
     <p class="note" id="cmpNote">Tick 2–4 reels in the table above.</p>
     <div class="chartbox"><canvas id="cmpChart"></canvas></div>
   </div>
 </section>
 
+<!-- ============ FOLLOWERS ============ -->
 <section class="page" id="p-audience">
-  <div class="cards">
-    <div class="card"><div class="lbl">New followers (selected dates)</div><div class="num" id="aNew">–</div></div>
-    <div class="card"><div class="lbl">Follows (30 days)</div><div class="num" id="aFollows">–</div><div class="hint" id="aPeriod"></div></div>
-    <div class="card neg"><div class="lbl">Unfollows (30 days)</div><div class="num" id="aUnfollows">–</div></div>
-    <div class="card pos"><div class="lbl">Net growth (30 days)</div><div class="num" id="aNet">–</div></div>
-    <div class="card"><div class="lbl">Daily average</div><div class="num" id="aAvg">–</div><div class="hint">new followers per day</div></div>
-    <div class="card"><div class="lbl">Best day</div><div class="num" id="aBest" style="font-size:20px">–</div></div>
+  <div class="cards stagger">
+    <div class="card tilt pos"><div class="head"><span class="lbl">New followers</span><span class="ico"><svg><use href="#i-user-plus"/></svg></span></div><div class="num" id="aNew">–</div><div class="hint">selected dates</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Follows (30 days)</span><span class="ico"><svg><use href="#i-users"/></svg></span></div><div class="num" id="aFollows">–</div><div class="hint" id="aPeriod"></div></div>
+    <div class="card tilt neg"><div class="head"><span class="lbl">Unfollows (30 days)</span><span class="ico"><svg><use href="#i-user-minus"/></svg></span></div><div class="num" id="aUnfollows">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt acc"><div class="head"><span class="lbl">Net growth (30 days)</span><span class="ico"><svg><use href="#i-trend"/></svg></span></div><div class="num" id="aNet">–</div><div class="hint">follows minus unfollows</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Daily average</span><span class="ico"><svg><use href="#i-calendar"/></svg></span></div><div class="num" id="aAvg">–</div><div class="hint">new followers per day</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Best day</span><span class="ico"><svg><use href="#i-spark"/></svg></span></div><div class="num" id="aBest" style="font-size:24px;margin-top:16px">–</div><div class="hint">&nbsp;</div></div>
   </div>
   <div class="panel">
-    <div class="row"><h2>Follower growth</h2>
+    <div class="row"><div><div class="kicker">Audience</div><h2>Follower growth</h2></div>
       <label>Group by <select id="audGroup"><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></label></div>
     <p class="note">Instagram provides new followers per day. Daily unfollowers are not provided, only a 30-day total.</p>
     <div class="chartbox"><canvas id="audChart"></canvas></div>
   </div>
 </section>
 
+<!-- ============ ENGAGEMENT ============ -->
 <section class="page" id="p-engagement">
-  <div class="cards">
-    <div class="card"><div class="lbl">Engagement rate</div><div class="num" id="eRate">–</div><div class="hint">interactions ÷ reach</div></div>
-    <div class="card"><div class="lbl">Avg likes / post</div><div class="num" id="eLikes">–</div></div>
-    <div class="card"><div class="lbl">Avg comments / post</div><div class="num" id="eComments">–</div></div>
-    <div class="card"><div class="lbl">Avg views / reel</div><div class="num" id="eViews">–</div></div>
-    <div class="card"><div class="lbl">Avg shares / post</div><div class="num" id="eShares">–</div></div>
-    <div class="card"><div class="lbl">Avg saves / post</div><div class="num" id="eSaves">–</div></div>
+  <div class="cards stagger">
+    <div class="card tilt acc"><div class="head"><span class="lbl">Engagement rate</span><span class="ico"><svg><use href="#i-bolt"/></svg></span></div><div class="num" id="eRate">–</div><div class="hint">interactions ÷ reach</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Avg likes / post</span><span class="ico"><svg><use href="#i-heart"/></svg></span></div><div class="num" id="eLikes">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Avg comments / post</span><span class="ico"><svg><use href="#i-chat"/></svg></span></div><div class="num" id="eComments">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Avg views / reel</span><span class="ico"><svg><use href="#i-eye"/></svg></span></div><div class="num" id="eViews">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Avg shares / post</span><span class="ico"><svg><use href="#i-share"/></svg></span></div><div class="num" id="eShares">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Avg saves / post</span><span class="ico"><svg><use href="#i-bookmark"/></svg></span></div><div class="num" id="eSaves">–</div><div class="hint">&nbsp;</div></div>
   </div>
   <div class="grid2">
-    <div class="panel"><h2>Best performing content</h2><p class="note">Top 5 by engagement rate (posts with at least 1,000 reach).</p>
-      <div class="tw"><table><thead><tr><th>Post</th><th>Date</th><th>Views</th><th>ER</th></tr></thead><tbody id="bestBody"></tbody></table></div></div>
-    <div class="panel"><h2>Low performing content</h2><p class="note">Lowest 5 by engagement rate (posts older than 2 days).</p>
-      <div class="tw"><table><thead><tr><th>Post</th><th>Date</th><th>Views</th><th>ER</th></tr></thead><tbody id="lowBody"></tbody></table></div></div>
+    <div class="panel"><div class="kicker">Winners</div><h2>Best performing content</h2><p class="note">Top 5 by engagement rate (posts with at least 1,000 reach).</p>
+      <div class="tw"><table><thead><tr><th>Post</th><th>Date</th><th class="n">Views</th><th class="n">ER</th></tr></thead><tbody id="bestBody"></tbody></table></div></div>
+    <div class="panel"><div class="kicker">Needs work</div><h2>Low performing content</h2><p class="note">Lowest 5 by engagement rate (posts older than 2 days).</p>
+      <div class="tw"><table><thead><tr><th>Post</th><th>Date</th><th class="n">Views</th><th class="n">ER</th></tr></thead><tbody id="lowBody"></tbody></table></div></div>
   </div>
   <div class="grid2">
-    <div class="panel"><h2>Best day to post</h2><p class="note">Average views of posts published on each weekday.</p><div class="chartbox"><canvas id="dowChart"></canvas></div></div>
-    <div class="panel"><h2>Best time to post</h2><p class="note">Average views by posting time (IST).</p><div class="chartbox"><canvas id="hourChart"></canvas></div></div>
+    <div class="panel"><div class="kicker">Timing</div><h2>Best day to post</h2><p class="note">Average views of posts published on each weekday.</p><div class="chartbox"><canvas id="dowChart"></canvas></div></div>
+    <div class="panel"><div class="kicker">Timing</div><h2>Best time to post</h2><p class="note">Average views by posting time (IST).</p><div class="chartbox"><canvas id="hourChart"></canvas></div></div>
   </div>
-  <div class="panel"><h2>Content theme performance</h2><p class="note">Themes are detected from words in the caption. Average views and engagement rate per theme.</p>
-    <div class="tw"><table><thead><tr><th>Theme</th><th>Posts</th><th>Avg views</th><th>Avg reach</th><th>Avg ER</th></tr></thead><tbody id="themeBody"></tbody></table></div></div>
+  <div class="panel"><div class="kicker">Content</div><h2>Content theme performance</h2><p class="note">Themes are detected from words in the caption. Average views and engagement rate per theme.</p>
+    <div class="tw"><table><thead><tr><th>Theme</th><th class="n">Posts</th><th class="n">Avg views</th><th class="n">Avg reach</th><th class="n">Avg ER</th></tr></thead><tbody id="themeBody"></tbody></table></div></div>
 </section>
 
+<!-- ============ COMMENTS ============ -->
 <section class="page" id="p-comments">
-  <div class="cards">
-    <div class="card"><div class="lbl">Total comments (sheet)</div><div class="num" id="cTotal">–</div></div>
-    <div class="card pos"><div class="lbl">Positive</div><div class="num" id="cPos">–</div></div>
-    <div class="card neg"><div class="lbl">Negative</div><div class="num" id="cNeg">–</div></div>
-    <div class="card spam"><div class="lbl">Spam</div><div class="num" id="cSpam">–</div></div>
-    <div class="card"><div class="lbl">Neutral / Questions</div><div class="num" id="cNeu">–</div></div>
+  <div class="cards stagger">
+    <div class="card tilt"><div class="head"><span class="lbl">Total comments</span><span class="ico"><svg><use href="#i-chat"/></svg></span></div><div class="num" id="cTotal">–</div><div class="hint">in the sheet, selected dates</div></div>
+    <div class="card tilt pos"><div class="head"><span class="lbl">Positive</span><span class="ico"><svg><use href="#i-heart"/></svg></span></div><div class="num" id="cPos">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt neg"><div class="head"><span class="lbl">Negative</span><span class="ico"><svg><use href="#i-alert"/></svg></span></div><div class="num" id="cNeg">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt spam"><div class="head"><span class="lbl">Spam</span><span class="ico"><svg><use href="#i-bolt"/></svg></span></div><div class="num" id="cSpam">–</div><div class="hint">&nbsp;</div></div>
+    <div class="card tilt"><div class="head"><span class="lbl">Neutral / Questions</span><span class="ico"><svg><use href="#i-chat"/></svg></span></div><div class="num" id="cNeu">–</div><div class="hint">&nbsp;</div></div>
+  </div>
+  <div class="panel">
+    <div class="kicker">Sentiment mix</div><h2>How people are talking</h2>
+    <div class="sent" id="sentBar"></div>
+    <div class="legend" id="sentLegend"></div>
   </div>
   <div class="grid2">
-    <div class="panel"><h2>Daily negative comment trend</h2><div class="chartbox"><canvas id="negChart"></canvas></div></div>
-    <div class="panel"><h2>Negative keywords</h2><p class="note">Most frequent words in negative comments.</p>
-      <div class="tw"><table><thead><tr><th>Word</th><th>Count</th></tr></thead><tbody id="kwBody"></tbody></table></div></div>
+    <div class="panel"><div class="kicker">Trend</div><h2>Daily negative and spam comments</h2>
+      <div class="legend"><span><i style="background:var(--neg)"></i>Negative</span><span><i style="background:var(--spam)"></i>Spam</span></div>
+      <div class="chartbox"><canvas id="negChart"></canvas></div></div>
+    <div class="panel"><div class="kicker">Words</div><h2>Negative keywords</h2><p class="note">Most frequent words in negative comments.</p>
+      <div class="tw"><table><thead><tr><th>Word</th><th class="n">Count</th></tr></thead><tbody id="kwBody"></tbody></table></div></div>
   </div>
-  <div class="panel"><h2>Top complaints and negative comments</h2>
-    <div class="row"><input type="search" id="cSearch" placeholder="Search comments">
+  <div class="panel"><div class="kicker">Inbox</div><h2>Top complaints and negative comments</h2>
+    <div class="row" style="margin:12px 0 8px;justify-content:flex-start"><input type="search" id="cSearch" placeholder="Search comments">
       <select id="cGroup"><option value="Negative">Negative</option><option value="">All</option><option value="Spam">Spam</option><option value="Positive">Positive</option><option value="Neutral">Neutral</option></select></div>
     <div class="tw"><table><thead><tr><th>Date</th><th>Username</th><th>Comment</th><th>Category</th><th>Group</th><th>Reel</th></tr></thead><tbody id="cBody"></tbody></table></div>
   </div>
 </section>
 
+<!-- ============ INSIGHTS ============ -->
 <section class="page" id="p-insights">
-  <div class="panel"><h2>Smart insights and suggestions</h2><p class="note">Generated from the real data for the selected dates.</p><div class="ins" id="insList"></div></div>
-  <div class="panel"><h2>Metrics not available</h2>
+  <div class="panel"><div class="kicker">Generated from your data</div><h2>Smart insights and suggestions</h2><p class="note">Generated from the real data for the selected dates.</p><div class="ins" id="insList"></div></div>
+  <div class="panel"><div class="kicker">Good to know</div><h2>Metrics not available</h2>
     <ul class="na-list">
       <li><b>Impressions</b> – Instagram has retired this metric. <b>Views</b> are shown instead.</li>
       <li><b>Daily unfollowers</b> – Instagram only provides a total for the selected period, not per day.</li>
@@ -283,6 +515,8 @@ a:hover{color:var(--gold)}
   </div>
 </section>
 </main>
+<footer><span>Nagarmal Sheonarain Private Limited · @nagarmal_com</span><span>Data: Google Sheet, updated daily · auto-refresh every 5 minutes</span></footer>
+</div>
 </div>
 
 <script>
@@ -292,7 +526,7 @@ a:hover{color:var(--gold)}
 const API_URL = "https://script.google.com/macros/s/AKfycbyXesXceHCJis7cmWkmnpNFzWiwRHikNL24PvFjUuTyDccFfAq1E-xM-0tqfq13ywdxDw/exec";
 /* ============================================================ */
 const AUTO_REFRESH_MIN = 5;                 // fetch fresh sheet data every 5 minutes while the page is open
-const CACHE_KEY = 'igdash_cache_v2';        // new key: old saved copies are ignored
+const CACHE_KEY = 'igdash_cache_v2';
 const REQUEST_TIMEOUT_MS = 60000;
 
 function api(payload) {
@@ -301,7 +535,6 @@ function api(payload) {
   }
   var ctrl = ('AbortController' in window) ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT_MS) : null;
-  // ?t= stops any browser / proxy from returning an old answer
   return fetch(API_URL + '?t=' + Date.now(), {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain avoids a CORS preflight
@@ -330,17 +563,133 @@ function toObjs(t) {
 }
 </script>
 <script>
+/* ============================================================
+   ANIMATION + STYLE HELPERS
+   ============================================================ */
+var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+var C = {ink: '#1b2230', ink2: '#5d6470', grid: 'rgba(27,34,48,.07)', axis: 'rgba(27,34,48,.22)', accent: '#d4553a', blue: '#2f6fb0', teal: '#1f9d7a', ochre: '#d39a17', neg: '#b8352b', pos: '#2f7d52', neu: '#868b94', card: '#fffdf9'};
+var CAT = [C.blue, C.accent, C.teal, C.ochre];   // validated categorical order (CVD-safe adjacent pairs)
+
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = C.ink2;
+  Chart.defaults.borderColor = C.grid;
+  if (RM) Chart.defaults.animation = false;
+  else { Chart.defaults.animation.duration = 900; Chart.defaults.animation.easing = 'easeOutQuart'; }
+  Chart.defaults.plugins.legend.display = false;
+  Chart.defaults.plugins.tooltip.backgroundColor = '#1b2230';
+  Chart.defaults.plugins.tooltip.titleColor = '#fff';
+  Chart.defaults.plugins.tooltip.bodyColor = 'rgba(255,255,255,.85)';
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.boxPadding = 4;
+  Chart.defaults.plugins.tooltip.titleFont = {weight: '600'};
+  Chart.defaults.elements.bar.borderRadius = 4;
+  Chart.defaults.elements.bar.borderSkipped = 'start';
+  Chart.defaults.elements.line.borderWidth = 2;
+  Chart.defaults.elements.point.radius = 0;
+  Chart.defaults.elements.point.hoverRadius = 5;
+  Chart.defaults.elements.point.hitRadius = 12;
+  Chart.defaults.scale.grid.color = C.grid;
+  Chart.defaults.scale.border.color = C.axis;
+  Chart.defaults.scale.ticks.color = C.ink2;
+}
+// vertical fade fill under a line
+function fade(hex, a1, a2) {
+  return function (ctx) {
+    var ch = ctx.chart, area = ch.chartArea; if (!area) return hex;
+    var g = ch.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, hexA(hex, a1)); g.addColorStop(1, hexA(hex, a2)); return g;
+  };
+}
+function hexA(h, a) { var n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function axes(extra) {
+  return Object.assign({x: {grid: {display: false}, ticks: {maxRotation: 0, autoSkipPadding: 14}}, y: {beginAtZero: true, ticks: {precision: 0, callback: function (v) { return compact(v); }}}}, extra || {});
+}
+function compact(v) { var a = Math.abs(v); return a >= 1e7 ? (v / 1e7).toFixed(1).replace(/\.0$/, '') + ' Cr' : a >= 1e5 ? (v / 1e5).toFixed(1).replace(/\.0$/, '') + ' L' : a >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : v; }
+
+/* count-up numbers */
+function countTo(id, v, f) {
+  var el = $(id); if (!el) return; f = f || fmt;
+  if (v === null || v === undefined || isNaN(v)) { el.textContent = '–'; el._v = null; return; }
+  var from = (el._v === null || el._v === undefined || isNaN(el._v)) ? 0 : el._v; el._v = v;
+  if (RM || from === v) { el.textContent = f(v); return; }
+  if (el._raf) cancelAnimationFrame(el._raf);
+  var t0 = performance.now(), d = 1000;
+  (function step(t) {
+    var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = f(k < 1 ? from + (v - from) * e : v);
+    if (k < 1) el._raf = requestAnimationFrame(step);
+  })(t0);
+}
+var fx1 = function (n) { return (n === null || n === undefined || isNaN(n)) ? '–' : n.toFixed(1); };
+
+/* page enter: cards fly in and assemble */
+function enterPage(sec) {
+  if (!sec || RM) return;
+  Array.prototype.forEach.call(sec.children, function (c, i) { c.style.setProperty('--i', i); });
+  sec.querySelectorAll('.stagger').forEach(function (s) { Array.prototype.forEach.call(s.children, function (c, i) { c.style.setProperty('--i', i + 1); }); });
+  sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
+}
+/* 3D tilt on KPI cards */
+function initTilt() {
+  if (RM || !(window.matchMedia && matchMedia('(pointer:fine)').matches)) return;
+  document.querySelectorAll('.card.tilt').forEach(function (c) {
+    c.addEventListener('mousemove', function (e) {
+      var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.style.setProperty('--ry', (x * 9).toFixed(2) + 'deg'); c.style.setProperty('--rx', (-y * 9).toFixed(2) + 'deg');
+    });
+    c.addEventListener('mouseleave', function () { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); });
+  });
+}
+/* sliding indicators */
+function moveInk(container, inkEl) {
+  var on = container.querySelector('.on'); if (!on || !inkEl) return;
+  inkEl.style.left = on.offsetLeft + 'px'; inkEl.style.width = on.offsetWidth + 'px';
+}
+function syncSegs() {
+  document.querySelectorAll('.seg').forEach(function (s) {
+    var v = $(s.dataset.for).value;
+    s.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
+    moveInk(s, s.querySelector('.ink'));
+  });
+  moveInk($('tabs'), $('tabInk'));
+}
+/* topographic contour background */
+function drawTopo() {
+  var svg = $('topo'), W = 1600, H = 1000; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  var peaks = [[300, 260, 13, 1.3], [1250, 760, 15, 2.1], [1180, 170, 8, 3.7]], out = '';
+  peaks.forEach(function (p, pi) {
+    var g = '';
+    for (var k = 1; k <= p[2]; k++) {
+      var r = k * 34, d = '';
+      for (var a = 0; a <= 72; a++) {
+        var t = a / 72 * Math.PI * 2, n = 1 + .16 * Math.sin(3 * t + p[3] + k * .22) + .09 * Math.sin(5 * t - k * .31 + pi) + .05 * Math.cos(7 * t + k * .5);
+        d += (a ? 'L' : 'M') + (p[0] + Math.cos(t) * r * n * 1.25).toFixed(1) + ' ' + (p[1] + Math.sin(t) * r * n).toFixed(1);
+      }
+      g += '<path d="' + d + 'Z" fill="none" stroke="' + (k % 5 === 0 ? 'rgba(27,34,48,.16)' : 'rgba(27,34,48,.075)') + '" stroke-width="' + (k % 5 === 0 ? 1.4 : 1) + '"/>';
+    }
+    out += '<g>' + g + '</g>';
+  });
+  svg.innerHTML = out;
+}
+</script>
+<script>
+/* ============================================================
+   DASHBOARD LOGIC
+   ============================================================ */
 var D = {comments: [], posts: [], daily: [], snapshots: [], totals: []};
 var charts = {}, POST_SORT = {k: 'date', dir: -1}, POST_PAGE = 1, CMP = [], LOADING = false, TIMER = null, LAST_OK = 0;
 var $ = function (id) { return document.getElementById(id); };
 var fmt = function (n) { return (n === null || n === undefined || isNaN(n)) ? '–' : Math.round(n).toLocaleString('en-IN'); };
-var sfmt = function (n) { return (n === null || n === undefined || isNaN(n)) ? '–' : (n > 0 ? '+' : '') + fmt(n); };
+var sfmt = function (n) { return (n === null || n === undefined || isNaN(n)) ? '–' : (Math.round(n) > 0 ? '+' : '') + fmt(n); };
 var pct = function (n) { return (n === null || n === undefined || isNaN(n)) ? '–' : (n * 100).toFixed(2) + '%'; };
 var num = function (v) { var x = Number(String(v == null ? '' : v).replace(/[,\s]/g, '')); return isNaN(x) ? 0 : x; };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function link(text, href) { return /^https?:\/\//.test(href || '') ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
 
-/* ---- date helpers: every date becomes yyyy-mm-dd, whatever format the sheet shows ---- */
+/* ---- date helpers: every date becomes yyyy-mm-dd ---- */
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 function normDate(v) {
   var s = String(v == null ? '' : v).trim().replace(/^'/, '');
@@ -348,7 +697,7 @@ function normDate(v) {
   var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
   m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
-  if (m) {                                   // 21/11/2026 (India) or 11/21/2026 (US)
+  if (m) {
     var a = +m[1], b = +m[2];
     var day = a > 12 ? a : (b > 12 ? b : a), mon = a > 12 ? b : (b > 12 ? a : b);
     return m[3] + '-' + pad(mon) + '-' + pad(day);
@@ -360,23 +709,26 @@ function normTime(v) {
   var m = String(v == null ? '' : v).trim().replace(/^'/, '').match(/^(\d{1,2}):(\d{2})/);
   return m ? pad(+m[1]) + ':' + m[2] : '';
 }
-function istDate(d) { return new Date(d.getTime() + 5.5 * 3600000).toISOString().slice(0, 10); }   // date in India time
+function istDate(d) { return new Date(d.getTime() + 5.5 * 3600000).toISOString().slice(0, 10); }
 function todayIST(offsetDays) { return istDate(new Date(Date.now() + (offsetDays || 0) * 86400000)); }
 
 /* ---- login ---- */
 var PW = '';
 try { PW = sessionStorage.getItem('igdash_pw') || ''; } catch (e) {}
-function showLogin(msg) { stopAuto(); $('login').style.display = 'flex'; $('app').style.display = 'none'; $('loginErr').textContent = msg || ''; $('pw').focus(); }
-function showApp() { $('login').style.display = 'none'; $('app').style.display = 'block'; }
+function showLogin(msg) {
+  stopAuto(); $('login').style.display = 'flex'; $('app').style.display = 'none'; $('loginErr').textContent = msg || ''; $('pw').focus();
+  if (msg) { var c = $('loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+}
+function showApp() { $('login').style.display = 'none'; $('app').style.display = 'block'; requestAnimationFrame(function () { syncSegs(); enterPage(document.querySelector('section.page.on')); }); }
 function doLogin() {
-  var v = $('pw').value; if (!v) { $('loginErr').textContent = 'Please enter the password.'; return; }
+  var v = $('pw').value; if (!v) { showLogin('Please enter the password.'); return; }
   $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
   api({action: 'login', pw: v}).then(function () {
     PW = v; try { sessionStorage.setItem('igdash_pw', v); } catch (e) {}
     showApp(); load(true); startAuto();
   }).catch(function (e) {
     $('pw').value = ''; showLogin(/incorrect password/i.test(e.message) ? 'Incorrect password. Please try again.' : e.message);
-  }).finally(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Unlock Dashboard'; });
+  }).finally(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Unlock dashboard'; });
 }
 function logout() {
   PW = ''; D._shown = false;
@@ -385,40 +737,31 @@ function logout() {
 }
 
 /* ---- live data ---- */
-function setStatus(state, text) {
-  $('liveDot').className = 'dot ' + state;
-  $('updated').innerHTML = text;
-}
+function setStatus(state, text) { $('liveDot').className = 'dot ' + state; $('updated').innerHTML = text; }
 function showAlert(msg) { $('alertBox').innerHTML = msg ? '⚠️ ' + msg : ''; $('alertBox').classList.toggle('on', !!msg); }
 
 function load(force) {
   if (!PW) { showLogin(''); return; }
   if (LOADING) return;
   LOADING = true;
-  // 1) show the last saved copy instantly (only the first time)
   if (!D._shown) {
     try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c) { apply(c, true); D._shown = true; } } catch (e) {}
   }
   setStatus('busy', '<span class="spin">⟳</span> ' + (D._shown ? 'Updating from Google Sheet…' : 'Loading from Google Sheet…'));
-  $('refreshBtn').disabled = true;
-  // 2) always ask the server for fresh sheet data (refresh:true skips the 5-minute server cache)
+  $('refreshBtn').disabled = true; $('refreshBtn').classList.add('busy');
   api({action: 'data', pw: PW, refresh: force !== false}).then(function (j) {
     if (!j.data) throw new Error('No data came back from the server.');
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(j.data)); } catch (e) {}
     apply(j.data, false); D._shown = true; LAST_OK = Date.now(); showAlert('');
   }).catch(function (e) {
     if (/incorrect password/i.test(e.message)) { logout(); showLogin('Password changed. Please log in again.'); return; }
-    setStatus('bad', '<span class="err">Live update failed</span>');
+    setStatus('bad', '<span style="color:var(--neg)">Live update failed</span>');
     showAlert('Live update failed: ' + esc(e.message) + (D._shown ? ' Showing the last saved copy.' : ''));
-  }).finally(function () { LOADING = false; $('refreshBtn').disabled = false; });
+  }).finally(function () { LOADING = false; $('refreshBtn').disabled = false; $('refreshBtn').classList.remove('busy'); });
 }
-function startAuto() {
-  stopAuto();
-  TIMER = setInterval(function () { if (!document.hidden) load(true); }, AUTO_REFRESH_MIN * 60000);
-}
+function startAuto() { stopAuto(); TIMER = setInterval(function () { if (!document.hidden) load(true); }, AUTO_REFRESH_MIN * 60000); }
 function stopAuto() { if (TIMER) { clearInterval(TIMER); TIMER = null; } }
 document.addEventListener('visibilitychange', function () {
-  // coming back to the tab after a while → fetch fresh data
   if (!document.hidden && PW && Date.now() - LAST_OK > 60000) load(true);
 });
 
@@ -430,7 +773,6 @@ function apply(raw, fromCache) {
       shares: num(r['Shares']), inter: num(r['Total Interactions']), collected: normDate(r['Collected On'])};
     o.er = o.reach ? o.inter / o.reach : 0; return o;
   }).filter(function (p) { return p.id && p.date; });
-  // keep the latest snapshot per media id (history stays in the sheet)
   var latest = {}; D.posts.forEach(function (p) { if (!latest[p.id] || p.collected >= latest[p.id].collected) latest[p.id] = p; });
   D.posts = Object.keys(latest).map(function (k) { return latest[k]; });
   var dmap = {}; res.daily.forEach(function (r) { var d = normDate(r['Date']); if (!d) return; var c = normDate(r['Collected On']);
@@ -445,11 +787,12 @@ function apply(raw, fromCache) {
   var when = res.updatedAt ? new Date(res.updatedAt).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
   if (fromCache) setStatus('busy', 'Saved copy from ' + when);
   else setStatus('ok', 'Live · fetched ' + when + ' IST');
-  // latest date the daily scheduled task wrote into the sheet
   var lastSheet = [D.snapshots.length ? D.snapshots[D.snapshots.length - 1].date : '']
     .concat(D.posts.map(function (p) { return p.collected; }), D.comments.map(function (c) { return c.added; }))
     .reduce(function (m, d) { return d > m ? d : m; }, '');
-  $('sheetInfo').textContent = lastSheet ? 'Sheet last updated with Instagram data on ' + lastSheet + (lastSheet < todayIST(-1) ? ' (older than 1 day – check the daily scheduled task)' : '') : '';
+  $('sheetInfo').textContent = lastSheet ? 'Sheet updated ' + lastSheet + (lastSheet < todayIST(-1) ? ' · older than 1 day – check the daily task' : '') : '';
+  $('sheetInfo').style.color = lastSheet && lastSheet < todayIST(-1) ? 'var(--neg)' : '';
+  document.body.classList.remove('loading');
   renderAll();
 }
 
@@ -465,7 +808,7 @@ function latestTotals() {
   var last = D.totals.reduce(function (m, t) { return t.c > m ? t.c : m; }, '');
   var o = {}; D.totals.filter(function (t) { return t.c === last; }).forEach(function (t) { o[t.metric] = t; }); return o;
 }
-function chart(id, cfg) { if (typeof Chart === 'undefined') return; if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+function chart(id, cfg) { if (typeof Chart === 'undefined' || !$(id)) return; if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
 function short(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
 function weekKey(d) { var x = new Date(d + 'T00:00:00Z'); var day = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - day); return 'W ' + x.toISOString().slice(0, 10); }
 function group(rows, by, fields) {
@@ -473,37 +816,54 @@ function group(rows, by, fields) {
     m[k] = m[k] || {key: k}; fields.forEach(function (f) { m[k][f] = (m[k][f] || 0) + r[f]; }); });
   return Object.keys(m).sort().map(function (k) { return m[k]; });
 }
+function niceLabel(k) {   // 2026-11-22 -> 22 Nov
+  var m = String(k).match(/^(W )?(\d{4})-(\d{2})(?:-(\d{2}))?$/); if (!m) return k;
+  var mon = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+m[3] - 1];
+  return m[4] ? (m[1] ? 'Wk ' : '') + (+m[4]) + ' ' + mon : mon + ' ' + m[2];
+}
 
 function renderAll() {
+  syncSegs();
   [renderOverview, renderReels, renderAudience, renderEngagement, renderComments, renderInsights].forEach(function (fn) {
-    try { fn(); } catch (e) { console.error(fn.name, e); }   // one broken section never stops the others
+    try { fn(); } catch (e) { console.error(fn.name, e); }
   });
 }
 
 function renderOverview() {
   var snap = D.snapshots[D.snapshots.length - 1], P = posts(), T = latestTotals(), dl = daily();
-  $('oFollowers').textContent = snap ? fmt(snap.followers) : '–';
+  countTo('oFollowers', snap ? snap.followers : NaN);
   var prev = D.snapshots[D.snapshots.length - 2];
-  $('oFollowersHint').textContent = snap ? 'as of ' + snap.date + (prev ? ' (' + sfmt(snap.followers - prev.followers) + ' vs ' + prev.date + ')' : '') : '';
-  $('oFollowing').textContent = snap ? fmt(snap.following) : '–';
-  $('oMedia').textContent = snap ? fmt(snap.media) : '–';
-  $('oReels').textContent = fmt(P.filter(function (p) { return p.type === 'REELS'; }).length);
-  ['views', 'reach', 'likes', 'comments', 'shares', 'saves'].forEach(function (k) { $('o' + k.charAt(0).toUpperCase() + k.slice(1)).textContent = fmt(sum(P, k)); });
-  var pv = T['Profile visits']; $('oProfile').textContent = pv ? fmt(pv.value) : '–'; $('oProfileHint').textContent = pv ? pv.start + ' to ' + pv.end : 'no data';
-  $('oGrowth').textContent = dl.length ? sfmt(sum(dl, 'newF')) : '–';
-  var g = group(dl, $('perfGroup').value, ['reach', 'newF']);
-  chart('perfChart', {data: {labels: g.map(function (x) { return x.key; }), datasets: [
-    {type: 'line', label: 'Reach', data: g.map(function (x) { return x.reach; }), borderColor: '#5b8c6a', backgroundColor: '#5b8c6a', yAxisID: 'y', tension: 0},
-    {type: 'bar', label: 'New followers', data: g.map(function (x) { return x.newF; }), backgroundColor: '#d4b86a99', yAxisID: 'y1'}]},
-    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}, scales: {y: {beginAtZero: true, position: 'left', title: {display: true, text: 'Reach'}}, y1: {beginAtZero: true, position: 'right', grid: {drawOnChartArea: false}, title: {display: true, text: 'Followers'}}}}});
+  $('oFollowersHint').innerHTML = snap ? 'as of ' + esc(snap.date) + (prev ? ' · <b style="color:' + (snap.followers - prev.followers >= 0 ? '#8fd3a8' : '#ffb4a8') + '">' + sfmt(snap.followers - prev.followers) + '</b> vs ' + esc(prev.date) : '') : '';
+  countTo('oFollowing', snap ? snap.following : NaN);
+  countTo('oMedia', snap ? snap.media : NaN);
+  countTo('oReels', P.filter(function (p) { return p.type === 'REELS'; }).length);
+  ['views', 'reach', 'likes', 'comments', 'shares', 'saves'].forEach(function (k) { countTo('o' + k.charAt(0).toUpperCase() + k.slice(1), sum(P, k)); });
+  var pv = T['Profile visits']; countTo('oProfile', pv ? pv.value : NaN); $('oProfileHint').textContent = pv ? pv.start + ' to ' + pv.end : 'no data';
+  countTo('oGrowth', dl.length ? sum(dl, 'newF') : NaN, sfmt);
+
+  // hero sparkline: daily reach (last 30 points of the selected dates)
+  var sp = dl.slice(-30);
+  $('sparkLbl').textContent = sp.length ? 'Daily account reach · ' + niceLabel(sp[0].date) + ' – ' + niceLabel(sp[sp.length - 1].date) : 'Daily account reach · no data';
+  chart('heroSpark', {type: 'line', data: {labels: sp.map(function (x) { return niceLabel(x.date); }), datasets: [{label: 'Reach', data: sp.map(function (x) { return x.reach; }), borderColor: '#f08a6f', backgroundColor: fade('#d4553a', .45, 0), fill: true, cubicInterpolationMode: 'monotone', pointHoverBackgroundColor: '#fff'}]},
+    options: {responsive: true, maintainAspectRatio: false, layout: {padding: {top: 4}}, interaction: {mode: 'index', intersect: false}, scales: {x: {display: false}, y: {display: false, beginAtZero: true}},
+      plugins: {tooltip: {backgroundColor: '#fff', titleColor: C.ink, bodyColor: C.ink2, callbacks: {label: function (i) { return ' Reach ' + fmt(i.parsed.y); }}}}}});
+
+  var g = group(dl, $('perfGroup').value, ['reach', 'newF']), labels = g.map(function (x) { return niceLabel(x.key); });
+  chart('perfChart', {type: 'line', data: {labels: labels, datasets: [{label: 'Reach', data: g.map(function (x) { return x.reach; }), borderColor: C.accent, backgroundColor: fade(C.accent, .22, 0), fill: true, cubicInterpolationMode: 'monotone', pointHoverBackgroundColor: C.accent, pointHoverBorderColor: C.card, pointHoverBorderWidth: 2}]},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}, scales: axes(), plugins: {tooltip: {callbacks: {label: function (i) { return ' Reach ' + fmt(i.parsed.y); }}}}}});
+  chart('perfChart2', {type: 'bar', data: {labels: labels, datasets: [{label: 'New followers', data: g.map(function (x) { return x.newF; }), backgroundColor: C.blue, hoverBackgroundColor: '#24578c', maxBarThickness: 26}]},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}, scales: axes(), plugins: {tooltip: {callbacks: {label: function (i) { return ' New followers ' + sfmt(i.parsed.y); }}}}}});
 }
 
 var POST_COLS = [['sel', ''], ['caption', 'Post'], ['date', 'Date'], ['type', 'Type'], ['views', 'Views'], ['reach', 'Reach'], ['likes', 'Likes'], ['comments', 'Comments'], ['shares', 'Shares'], ['saves', 'Saves'], ['er', 'ER']];
+var NUMCOL = {views: 1, reach: 1, likes: 1, comments: 1, shares: 1, saves: 1, er: 1};
 function renderReels() {
   var metric = $('topMetric').value, R = reels().slice().sort(function (a, b) { return b[metric] - a[metric]; }).slice(0, 10);
-  chart('topChart', {type: 'bar', data: {labels: R.map(function (p) { return short(p.caption, 28); }), datasets: [{label: $('topMetric').selectedOptions[0].text, data: R.map(function (p) { return metric === 'er' ? +(p.er * 100).toFixed(2) : p[metric]; }), backgroundColor: '#c9a74e'}]},
-    options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {title: function (i) { return R[i[0].dataIndex].caption + ' (' + R[i[0].dataIndex].date + ')'; }}}}}});
-  $('postHead').innerHTML = POST_COLS.map(function (c) { return '<th class="s" data-k="' + c[0] + '">' + c[1] + (POST_SORT.k === c[0] ? (POST_SORT.dir < 0 ? ' ▼' : ' ▲') : '') + '</th>'; }).join('');
+  chart('topChart', {type: 'bar', data: {labels: R.map(function (p, i) { return (i + 1) + '. ' + short(p.caption, 30); }), datasets: [{label: $('topMetric').selectedOptions[0].text, data: R.map(function (p) { return metric === 'er' ? +(p.er * 100).toFixed(2) : p[metric]; }),
+      backgroundColor: R.map(function (p, i) { return i === 0 ? C.accent : hexA(C.accent, .55); }), hoverBackgroundColor: C.accent, maxBarThickness: 22}]},
+    options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: {x: {beginAtZero: true, ticks: {callback: function (v) { return metric === 'er' ? v + '%' : compact(v); }}}, y: {grid: {display: false}, ticks: {color: C.ink}}},
+      plugins: {tooltip: {callbacks: {title: function (i) { var p = R[i[0].dataIndex]; return short(p.caption, 60) + ' (' + p.date + ')'; }, label: function (i) { return ' ' + i.dataset.label + ': ' + (metric === 'er' ? i.parsed.x + '%' : fmt(i.parsed.x)); }}}}}});
+  $('postHead').innerHTML = POST_COLS.map(function (c) { return '<th class="s' + (NUMCOL[c[0]] ? ' n' : '') + '" data-k="' + c[0] + '">' + c[1] + (POST_SORT.k === c[0] ? (POST_SORT.dir < 0 ? ' ▼' : ' ▲') : '') + '</th>'; }).join('');
   document.querySelectorAll('#postHead th').forEach(function (th) { th.onclick = function () { var k = th.dataset.k; if (k === 'sel') return; POST_SORT = {k: k, dir: POST_SORT.k === k ? -POST_SORT.dir : -1}; POST_PAGE = 1; renderReels(); }; });
   var q = $('postSearch').value.trim().toLowerCase();
   var P = posts().filter(function (p) { return !q || String(p.caption).toLowerCase().indexOf(q) >= 0; });
@@ -511,8 +871,8 @@ function renderReels() {
   window._postRows = P;
   var size = +$('postSize').value, pages = Math.max(1, Math.ceil(P.length / size)); if (POST_PAGE > pages) POST_PAGE = pages; if (POST_PAGE < 1) POST_PAGE = 1;
   $('postCount').textContent = P.length + ' records';
-  $('postBody').innerHTML = P.length ? P.slice((POST_PAGE - 1) * size, POST_PAGE * size).map(function (p) {
-    return '<tr><td><input type="checkbox" data-id="' + esc(p.id) + '"' + (CMP.indexOf(p.id) >= 0 ? ' checked' : '') + '></td><td class="cap">' + link(short(p.caption, 60), p.link) + '</td><td>' + esc(p.date) + '</td><td>' + esc(p.type) +
+  $('postBody').innerHTML = P.length ? P.slice((POST_PAGE - 1) * size, POST_PAGE * size).map(function (p, i) {
+    return '<tr class="in" style="animation-delay:' + Math.min(i, 20) * 18 + 'ms"><td><input type="checkbox" data-id="' + esc(p.id) + '"' + (CMP.indexOf(p.id) >= 0 ? ' checked' : '') + '></td><td class="cap">' + link(short(p.caption, 60), p.link) + '</td><td style="white-space:nowrap">' + esc(p.date) + '</td><td>' + esc(p.type) +
       '</td><td class="n">' + fmt(p.views) + '</td><td class="n">' + fmt(p.reach) + '</td><td class="n">' + fmt(p.likes) + '</td><td class="n">' + fmt(p.comments) + '</td><td class="n">' + fmt(p.shares) + '</td><td class="n">' + fmt(p.saves) + '</td><td class="n">' + pct(p.er) + '</td></tr>';
   }).join('') : '<tr><td colspan="11" class="empty">No posts match these filters.</td></tr>';
   $('postPage').textContent = POST_PAGE + ' / ' + pages; $('postPrev').disabled = POST_PAGE <= 1; $('postNext').disabled = POST_PAGE >= pages;
@@ -523,22 +883,25 @@ function renderReels() {
 function renderCompare() {
   var sel = D.posts.filter(function (p) { return CMP.indexOf(p.id) >= 0; });
   $('cmpNote').textContent = sel.length < 2 ? 'Tick 2–4 reels in the table above.' : 'Comparing ' + sel.length + ' reels (log scale).';
-  var colors = ['#5b8c6a', '#c9a74e', '#8bb8a0', '#e2c27a'], metrics = ['views', 'reach', 'likes', 'shares', 'saves', 'comments'];
+  var metrics = ['views', 'reach', 'likes', 'shares', 'saves', 'comments'];
   chart('cmpChart', {type: 'bar', data: {labels: ['Views', 'Reach', 'Likes', 'Shares', 'Saves', 'Comments'], datasets: sel.map(function (p, i) {
-    return {label: short(p.caption, 25) + ' (' + p.date + ')', data: metrics.map(function (m) { return p[m]; }), backgroundColor: colors[i], yAxisID: 'y'}; })},
-    options: {responsive: true, maintainAspectRatio: false, scales: {y: {type: 'logarithmic', title: {display: true, text: 'log scale'}}}}});
+    return {label: short(p.caption, 25) + ' (' + p.date + ')', data: metrics.map(function (m) { return p[m] || null; }), backgroundColor: CAT[i], borderColor: C.card, borderWidth: {left: 1, right: 1}, maxBarThickness: 28}; })},
+    options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: sel.length > 1, position: 'top', align: 'start', labels: {usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, boxHeight: 10, color: C.ink2}}, tooltip: {callbacks: {label: function (i) { return ' ' + i.dataset.label + ': ' + fmt(i.parsed.y); }}}},
+      scales: {x: {grid: {display: false}}, y: {type: 'logarithmic', title: {display: true, text: 'log scale', color: C.ink2}, ticks: {callback: function (v) { var l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-9 ? compact(v) : ''; }}}}}});
 }
 
 function renderAudience() {
   var dl = daily(), T = latestTotals();
-  $('aNew').textContent = dl.length ? sfmt(sum(dl, 'newF')) : '–';
+  countTo('aNew', dl.length ? sum(dl, 'newF') : NaN, sfmt);
   var f = T['Follows'], u = T['Unfollows'];
-  $('aFollows').textContent = f ? fmt(f.value) : '–'; $('aUnfollows').textContent = u ? fmt(u.value) : '–';
-  $('aNet').textContent = f && u ? sfmt(f.value - u.value) : '–'; $('aPeriod').textContent = f ? f.start + ' to ' + f.end : '';
-  $('aAvg').textContent = dl.length ? fmt(avg(dl, 'newF')) : '–';
+  countTo('aFollows', f ? f.value : NaN); countTo('aUnfollows', u ? u.value : NaN);
+  countTo('aNet', f && u ? f.value - u.value : NaN, sfmt); $('aPeriod').textContent = f ? f.start + ' to ' + f.end : '';
+  countTo('aAvg', dl.length ? avg(dl, 'newF') : NaN);
   var best = dl.slice().sort(function (a, b) { return b.newF - a.newF; })[0]; $('aBest').textContent = best ? best.date + ' (' + sfmt(best.newF) + ')' : '–';
   var g = group(dl, $('audGroup').value, ['newF']);
-  chart('audChart', {type: 'bar', data: {labels: g.map(function (x) { return x.key; }), datasets: [{label: 'New followers', data: g.map(function (x) { return x.newF; }), backgroundColor: '#6fae84'}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}}});
+  chart('audChart', {type: 'bar', data: {labels: g.map(function (x) { return niceLabel(x.key); }), datasets: [{label: 'New followers', data: g.map(function (x) { return x.newF; }),
+      backgroundColor: g.map(function (x) { return x.newF < 0 ? C.neg : C.blue; }), hoverBackgroundColor: '#24578c', maxBarThickness: 30}]},
+    options: {responsive: true, maintainAspectRatio: false, scales: axes(), plugins: {tooltip: {callbacks: {label: function (i) { return ' New followers ' + sfmt(i.parsed.y); }}}}}});
 }
 
 var THEMES = [['Chhath / Puja', /छठ|chhath|puja|पूजा|मैया/i], ['Wedding / Bridal', /shaadi|शादी|wedding|bridal|dulhan|दुल्हन|lehenga|लगन|sherwani|दूल्हे/i], ['Saree', /saree|साड़ी|sari/i],
@@ -547,45 +910,58 @@ var THEMES = [['Chhath / Puja', /छठ|chhath|puja|पूजा|मैया/i]
 function themeOf(p) { var t = THEMES.filter(function (x) { return x[1].test(p.caption || ''); }).map(function (x) { return x[0]; }); return t.length ? t : ['Other']; }
 function renderEngagement() {
   var P = posts(), R = reels(), totReach = sum(P, 'reach');
-  $('eRate').textContent = totReach ? pct(sum(P, 'inter') / totReach) : '–';
-  $('eLikes').textContent = fmt(avg(P, 'likes')); $('eComments').textContent = P.length ? avg(P, 'comments').toFixed(1) : '–';
-  $('eViews').textContent = fmt(avg(R, 'views')); $('eShares').textContent = P.length ? avg(P, 'shares').toFixed(1) : '–'; $('eSaves').textContent = P.length ? avg(P, 'saves').toFixed(1) : '–';
+  countTo('eRate', totReach ? sum(P, 'inter') / totReach : NaN, pct);
+  countTo('eLikes', avg(P, 'likes')); countTo('eComments', P.length ? avg(P, 'comments') : NaN, fx1);
+  countTo('eViews', avg(R, 'views')); countTo('eShares', P.length ? avg(P, 'shares') : NaN, fx1); countTo('eSaves', P.length ? avg(P, 'saves') : NaN, fx1);
   var cutoff = todayIST(-2);
-  var row = function (p) { return '<tr><td class="cap">' + link(short(p.caption, 45), p.link) + '</td><td>' + esc(p.date) + '</td><td class="n">' + fmt(p.views) + '</td><td class="n">' + pct(p.er) + '</td></tr>'; };
+  var row = function (p, i) { return '<tr class="in" style="animation-delay:' + i * 50 + 'ms"><td class="cap"><div class="cell-flex"><span class="rank">' + (i + 1) + '</span>' + link(short(p.caption, 45), p.link) + '</div></td><td style="white-space:nowrap">' + esc(p.date) + '</td><td class="n">' + fmt(p.views) + '</td><td class="n">' + pct(p.er) + '</td></tr>'; };
   var ok = P.filter(function (p) { return p.reach >= 1000; });
   $('bestBody').innerHTML = ok.slice().sort(function (a, b) { return b.er - a.er; }).slice(0, 5).map(row).join('') || '<tr><td colspan="4" class="empty">No data</td></tr>';
   $('lowBody').innerHTML = P.filter(function (p) { return p.date <= cutoff; }).sort(function (a, b) { return a.er - b.er; }).slice(0, 5).map(row).join('') || '<tr><td colspan="4" class="empty">No data</td></tr>';
   var days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], dv = days.map(function () { return []; });
   P.forEach(function (p) { dv[(new Date(p.date + 'T00:00:00Z').getUTCDay() + 6) % 7].push(p.views); });
-  chart('dowChart', {type: 'bar', data: {labels: days, datasets: [{label: 'Avg views', data: dv.map(function (a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length) : 0; }), backgroundColor: '#5b8c6a'}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {afterLabel: function (i) { return dv[i.dataIndex].length + ' posts'; }}}}}});
+  var dAvg = dv.map(function (a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length) : 0; }), dMax = Math.max.apply(null, dAvg);
+  chart('dowChart', {type: 'bar', data: {labels: days, datasets: [{label: 'Avg views', data: dAvg, backgroundColor: dAvg.map(function (v) { return v === dMax && v > 0 ? C.blue : hexA(C.blue, .45); }), hoverBackgroundColor: C.blue, maxBarThickness: 34}]},
+    options: {responsive: true, maintainAspectRatio: false, scales: axes(), plugins: {tooltip: {callbacks: {label: function (i) { return ' Avg views ' + fmt(i.parsed.y); }, afterLabel: function (i) { return ' ' + dv[i.dataIndex].length + ' posts'; }}}}}});
   var buckets = [['Morning (6–12)', 6, 12], ['Afternoon (12–16)', 12, 16], ['Evening (16–19)', 16, 19], ['Night (19–24)', 19, 24], ['Late night (0–6)', 0, 6]], hv = buckets.map(function () { return []; });
   P.forEach(function (p) { if (!p.time) return; var h = +p.time.slice(0, 2); buckets.forEach(function (b, i) { if (h >= b[1] && h < b[2]) hv[i].push(p.views); }); });
-  chart('hourChart', {type: 'bar', data: {labels: buckets.map(function (b) { return b[0]; }), datasets: [{label: 'Avg views', data: hv.map(function (a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length) : 0; }), backgroundColor: '#c9a74e'}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {afterLabel: function (i) { return hv[i.dataIndex].length + ' posts'; }}}}}});
+  var hAvg = hv.map(function (a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length) : 0; }), hMax = Math.max.apply(null, hAvg);
+  chart('hourChart', {type: 'bar', data: {labels: buckets.map(function (b) { return b[0]; }), datasets: [{label: 'Avg views', data: hAvg, backgroundColor: hAvg.map(function (v) { return v === hMax && v > 0 ? C.accent : hexA(C.accent, .45); }), hoverBackgroundColor: C.accent, maxBarThickness: 40}]},
+    options: {responsive: true, maintainAspectRatio: false, scales: axes(), plugins: {tooltip: {callbacks: {label: function (i) { return ' Avg views ' + fmt(i.parsed.y); }, afterLabel: function (i) { return ' ' + hv[i.dataIndex].length + ' posts'; }}}}}});
   var tm = {}; P.forEach(function (p) { themeOf(p).forEach(function (t) { (tm[t] = tm[t] || []).push(p); }); });
   window._themes = Object.keys(tm).map(function (t) { var a = tm[t], r = sum(a, 'reach'); return {t: t, n: a.length, v: avg(a, 'views'), r: avg(a, 'reach'), er: r ? sum(a, 'inter') / r : 0}; }).sort(function (a, b) { return b.v - a.v; });
-  $('themeBody').innerHTML = window._themes.map(function (x) { return '<tr><td>' + esc(x.t) + '</td><td class="n">' + x.n + '</td><td class="n">' + fmt(x.v) + '</td><td class="n">' + fmt(x.r) + '</td><td class="n">' + pct(x.er) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">No data</td></tr>';
+  var vMax = window._themes.length ? window._themes[0].v : 0;
+  $('themeBody').innerHTML = window._themes.map(function (x, i) { return '<tr class="in" style="animation-delay:' + i * 40 + 'ms"><td>' + esc(x.t) + '<div class="bar-in" style="width:' + (vMax ? Math.max(2, x.v / vMax * 100) : 0) + '%;animation-delay:' + i * 60 + 'ms"></div></td><td class="n">' + x.n + '</td><td class="n">' + fmt(x.v) + '</td><td class="n">' + fmt(x.r) + '</td><td class="n">' + pct(x.er) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">No data</td></tr>';
 }
 
 var STOP = 'hai,ho,ka,ki,ke,ko,se,me,mein,par,aur,ye,wo,to,bhi,na,nahi,kya,koi,ek,the,a,an,is,are,and,or,of,in,on,for,you,i,my,log,yr,h,q,pr'.split(',');
+var GROUPS = [['Positive', 'var(--pos)'], ['Neutral', 'var(--neu)'], ['Spam', 'var(--spam)'], ['Negative', 'var(--neg)']];   // red and green never touch
 function renderComments() {
-  var C = comments(), q = $('cSearch').value.trim().toLowerCase(), g = $('cGroup').value;
-  $('cTotal').textContent = fmt(C.length);
-  ['Positive', 'Negative', 'Spam', 'Neutral'].forEach(function (k) { $({Positive: 'cPos', Negative: 'cNeg', Spam: 'cSpam', Neutral: 'cNeu'}[k]).textContent = fmt(C.filter(function (c) { return c.group === k; }).length); });
-  var days = Array.from(new Set(C.map(function (c) { return c.date; }))).sort();
-  chart('negChart', {type: 'line', data: {labels: days, datasets: [
-    {label: 'Negative', data: days.map(function (d) { return C.filter(function (c) { return c.date === d && c.group === 'Negative'; }).length; }), borderColor: '#d64545', backgroundColor: '#d64545', tension: 0},
-    {label: 'Spam', data: days.map(function (d) { return C.filter(function (c) { return c.date === d && c.group === 'Spam'; }).length; }), borderColor: '#d9a21b', backgroundColor: '#d9a21b', tension: 0}]},
-    options: {responsive: true, maintainAspectRatio: false, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
-  var wc = {}; C.filter(function (c) { return c.group === 'Negative'; }).forEach(function (c) { String(c.comment).toLowerCase().split(/[^a-zऀ-ॿ]+/).forEach(function (w) { if (w.length > 2 && STOP.indexOf(w) < 0) wc[w] = (wc[w] || 0) + 1; }); });
-  var kws = Object.keys(wc).map(function (w) { return [w, wc[w]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15);
-  $('kwBody').innerHTML = kws.length ? kws.map(function (k) { return '<tr><td>' + esc(k[0]) + '</td><td class="n">' + k[1] + '</td></tr>'; }).join('') : '<tr><td colspan="2" class="empty">No negative comments in the selected dates ✅</td></tr>';
-  var L = C.filter(function (c) { return (!g || c.group === g) && (!q || String(c.comment).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { var x = a.date + a.time, y = b.date + b.time; return x < y ? 1 : x > y ? -1 : 0; }).slice(0, 100);
-  $('cBody').innerHTML = L.length ? L.map(function (c) { return '<tr><td>' + esc(c.date) + (c.time ? ' ' + esc(c.time) : '') + '</td><td>' + esc(c.user || '—') + '</td><td class="cap">' + esc(c.comment) + '</td><td>' + esc(c.category) + '</td><td><span class="pill ' + esc(c.group) + '">' + esc(c.group) + '</span></td><td>' + link(c.reel, c.link) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No comments found.</td></tr>';
+  var C2 = comments(), q = $('cSearch').value.trim().toLowerCase(), g = $('cGroup').value;
+  countTo('cTotal', C2.length);
+  var cnt = {}; GROUPS.forEach(function (x) { cnt[x[0]] = C2.filter(function (c) { return c.group === x[0]; }).length; });
+  countTo('cPos', cnt.Positive); countTo('cNeg', cnt.Negative); countTo('cSpam', cnt.Spam); countTo('cNeu', cnt.Neutral);
+  // sentiment bar (animated widths)
+  var tot = GROUPS.reduce(function (s, x) { return s + cnt[x[0]]; }, 0), bar = $('sentBar');
+  if (bar.children.length !== GROUPS.length) bar.innerHTML = GROUPS.map(function (x) { return '<span title="' + x[0] + '" style="background:' + x[1] + '"></span>'; }).join('');
+  requestAnimationFrame(function () { GROUPS.forEach(function (x, i) { var w = tot ? cnt[x[0]] / tot * 100 : 0; bar.children[i].style.width = w + '%'; bar.children[i].style.display = w ? '' : 'none'; }); });
+  $('sentLegend').innerHTML = GROUPS.map(function (x) { return '<span><i style="background:' + x[1] + '"></i>' + x[0] + ' <b style="color:var(--ink)">' + fmt(cnt[x[0]]) + '</b>' + (tot ? ' · ' + Math.round(cnt[x[0]] / tot * 100) + '%' : '') + '</span>'; }).join('');
+
+  var days = Array.from(new Set(C2.map(function (c) { return c.date; }))).sort();
+  chart('negChart', {type: 'line', data: {labels: days.map(niceLabel), datasets: [
+    {label: 'Negative', data: days.map(function (d) { return C2.filter(function (c) { return c.date === d && c.group === 'Negative'; }).length; }), borderColor: C.neg, backgroundColor: C.neg, cubicInterpolationMode: 'monotone', pointRadius: 3, pointBackgroundColor: C.neg, pointBorderColor: C.card, pointBorderWidth: 2},
+    {label: 'Spam', data: days.map(function (d) { return C2.filter(function (c) { return c.date === d && c.group === 'Spam'; }).length; }), borderColor: C.ochre, backgroundColor: C.ochre, cubicInterpolationMode: 'monotone', pointRadius: 3, pointBackgroundColor: C.ochre, pointBorderColor: C.card, pointBorderWidth: 2, borderDash: [5, 4]}]},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}, scales: axes()}});
+  var wc = {}; C2.filter(function (c) { return c.group === 'Negative'; }).forEach(function (c) { String(c.comment).toLowerCase().split(/[^a-zऀ-ॿ]+/).forEach(function (w) { if (w.length > 2 && STOP.indexOf(w) < 0) wc[w] = (wc[w] || 0) + 1; }); });
+  var kws = Object.keys(wc).map(function (w) { return [w, wc[w]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15), kMax = kws.length ? kws[0][1] : 1;
+  $('kwBody').innerHTML = kws.length ? kws.map(function (k, i) { return '<tr class="in" style="animation-delay:' + i * 30 + 'ms"><td>' + esc(k[0]) + '<div class="bar-in" style="background:var(--neg);width:' + (k[1] / kMax * 100) + '%;animation-delay:' + i * 40 + 'ms"></div></td><td class="n">' + k[1] + '</td></tr>'; }).join('') : '<tr><td colspan="2" class="empty">No negative comments in the selected dates ✅</td></tr>';
+  var L = C2.filter(function (c) { return (!g || c.group === g) && (!q || String(c.comment).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { var x = a.date + a.time, y = b.date + b.time; return x < y ? 1 : x > y ? -1 : 0; }).slice(0, 100);
+  $('cBody').innerHTML = L.length ? L.map(function (c, i) { return '<tr class="in" style="animation-delay:' + Math.min(i, 20) * 18 + 'ms"><td style="white-space:nowrap">' + esc(c.date) + (c.time ? ' ' + esc(c.time) : '') + '</td><td>' + esc(c.user || '—') + '</td><td class="cap">' + esc(c.comment) + '</td><td>' + esc(c.category) + '</td><td><span class="pill ' + esc(c.group) + '">' + esc(c.group) + '</span></td><td>' + link(short(c.reel, 40), c.link) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No comments found.</td></tr>';
 }
 
 function renderInsights() {
   var P = posts(), R = reels(), out = [];
-  var add = function (cls, html) { out.push('<div class="item ' + cls + '">' + html + '</div>'); };
+  var add = function (cls, html) { out.push('<div class="item ' + cls + '" style="--i:' + out.length + '">' + html + '</div>'); };
   if (!P.length) { $('insList').innerHTML = '<div class="empty">No data for the selected dates.</div>'; return; }
   var top = R.slice().sort(function (a, b) { return b.views - a.views; })[0];
   if (top) add('good', '🏆 Most viewed reel: ' + link(short(top.caption, 60), top.link) + ' (' + top.date + ') — <b>' + fmt(top.views) + ' views</b>, ' + fmt(top.shares) + ' shares. Make more content like this.');
@@ -609,7 +985,8 @@ function renderInsights() {
     add(a2 >= a1 ? 'good' : 'warn', '👥 Follower growth: ~' + fmt(a1) + ' new followers/day in the first half of the period, ~' + fmt(a2) + '/day in the second half. ' + (a2 >= a1 ? 'Growth is increasing.' : 'Growth has slowed. Try repeating the style of your top reels.')); }
   var unanswered = comments().filter(function (c) { return c.category === 'Question'; }).length;
   if (unanswered) add('warn', '❓ ' + unanswered + ' customer questions (price, details) are in the comments. Replying to them improves both engagement and sales.');
-  $('insList').innerHTML = out.join('');
+  var html = out.join('');
+  if ($('insList')._h !== html) { $('insList').innerHTML = html; $('insList')._h = html; }
 }
 
 function exportPosts(xlsx) {
@@ -620,10 +997,18 @@ function exportPosts(xlsx) {
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'})); a.download = name + '.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
 
+/* ---- events ---- */
 document.querySelectorAll('#tabs .tab').forEach(function (b) { b.onclick = function () {
   document.querySelectorAll('#tabs .tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-  document.querySelectorAll('section.page').forEach(function (s) { s.classList.toggle('on', s.id === 'p-' + b.dataset.p); });
-  renderAll(); }; });
+  var target;
+  document.querySelectorAll('section.page').forEach(function (s) { var on = s.id === 'p-' + b.dataset.p; s.classList.toggle('on', on); if (on) target = s; });
+  if (target && target.id === 'p-insights') $('insList')._h = '';   // replay insight animation
+  renderAll(); enterPage(target);
+  b.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: RM ? 'auto' : 'smooth'});
+}; });
+document.querySelectorAll('.seg').forEach(function (s) {
+  s.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var sel = $(s.dataset.for); sel.value = b.dataset.v; sel.onchange(); }; });
+});
 ['gStart', 'gEnd', 'gType'].forEach(function (id) { $(id).onchange = function () { $('gQuick').value = ''; POST_PAGE = 1; renderAll(); }; });
 $('gQuick').onchange = function () { var n = +$('gQuick').value; if (!n) { $('gStart').value = ''; $('gEnd').value = ''; } else { $('gStart').value = todayIST(-(n - 1)); $('gEnd').value = todayIST(); } POST_PAGE = 1; renderAll(); };
 $('gClear').onclick = function () { $('gStart').value = ''; $('gEnd').value = ''; $('gQuick').value = ''; $('gType').value = ''; $('postSearch').value = ''; $('cSearch').value = ''; CMP = []; POST_PAGE = 1; renderAll(); };
@@ -637,7 +1022,11 @@ $('refreshBtn').onclick = function () { load(true); };
 $('logoutBtn').onclick = logout;
 $('loginBtn').onclick = doLogin;
 $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
-try { localStorage.removeItem('igdash_cache'); } catch (e) {}     // remove the old saved copy from the previous version
+window.addEventListener('resize', function () { clearTimeout(window._rz); window._rz = setTimeout(syncSegs, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncSegs);
+
+drawTopo(); initTilt();
+try { localStorage.removeItem('igdash_cache'); } catch (e) {}
 if (PW) { showApp(); load(true); startAuto(); } else showLogin('');
 </script>
 </body>
